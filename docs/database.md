@@ -102,3 +102,16 @@ around the ears); one manual negative `comfort` label (`label_version = manual-d
 
 Complaints are counted with `count(DISTINCT review_id)` on `review_aspects`, filtered by product,
 labeled status and label version, never by joining chunks to labels.
+
+## Chunking reviews
+`uv run python -m ingest.chunk_reviews --snapshot-id demo-v1`
+
+- A review of at most 800 characters stays one chunk. Longer reviews are split at paragraph breaks
+  (`<br />`), long paragraphs are packed sentence by sentence (at most 800 characters), and pieces
+  under 200 characters are merged with a neighbour when the result still fits.
+- Every chunk is a verbatim slice of the stored body (`chunk_text == body[char_start:char_end]`),
+  so any quote can be located in the original review.
+- All chunks are written in one transaction. A re-run inserts nothing; if stored chunks differ from
+  the current rules the run aborts, because rebuilding chunks would also discard their embeddings.
+- `demo-v1`: 1,119 reviews -> 1,874 chunks (287 reviews split).
+- The rules are frozen per snapshot. Changing them means rebuilding chunks and embeddings.
