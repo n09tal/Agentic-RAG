@@ -1,0 +1,165 @@
+{
+  "snapshot_id": "demo-v1",
+  "embedding_model": "gemini-embedding-2",
+  "method": "exact cosine",
+  "top_k": 5,
+  "chunks": 1874,
+  "results": [
+    {
+      "question": "Do these headphones feel too tight after a while?",
+      "parent_asin": "B0C5ZC7FWR",
+      "hits": [
+        {
+          "chunk_id": "r_cac9f4472f3c2793:1",
+          "similarity": 0.7973
+        },
+        {
+          "chunk_id": "r_30218b44c305965f:4",
+          "similarity": 0.7857
+        },
+        {
+          "chunk_id": "r_3b517ade05d266e6:3",
+          "similarity": 0.7833
+        },
+        {
+          "chunk_id": "r_2fcf861c4eee95da:3",
+          "similarity": 0.7802
+        },
+        {
+          "chunk_id": "r_d4d40f0b558ef974:1",
+          "similarity": 0.778
+        }
+      ]
+    },
+    {
+      "question": "Do these headphones feel too tight after a while?",
+      "parent_asin": "B0B95V4ZBW",
+      "hits": [
+        {
+          "chunk_id": "r_de02228b9d2abd2e:3",
+          "similarity": 0.8143
+        },
+        {
+          "chunk_id": "r_6997c53a454ddeb1:4",
+          "similarity": 0.7821
+        },
+        {
+          "chunk_id": "r_f29a2f54df0590f0:1",
+          "similarity": 0.7766
+        },
+        {
+          "chunk_id": "r_2152fe79509907e4:2",
+          "similarity": 0.7733
+        },
+        {
+          "chunk_id": "r_3b820d12deb26057:2",
+          "similarity": 0.7612
+        }
+      ]
+    },
+    {
+      "question": "How long does the battery last?",
+      "parent_asin": "B0C5ZC7FWR",
+      "hits": [
+        {
+          "chunk_id": "r_6e9237aa440d0a70:5",
+          "similarity": 0.7289
+        },
+        {
+          "chunk_id": "r_2fa5a6314d6ee23a:4",
+          "similarity": 0.7242
+        },
+        {
+          "chunk_id": "r_42a5580c2b984879:1",
+          "similarity": 0.7222
+        },
+        {
+          "chunk_id": "r_02dfb0148b8c7b02:4",
+          "similarity": 0.7194
+        },
+        {
+          "chunk_id": "r_883110f0a914cf08:3",
+          "similarity": 0.7166
+        }
+      ]
+    },
+    {
+      "question": "How long does the battery last?",
+      "parent_asin": "B0B95V4ZBW",
+      "hits": [
+        {
+          "chunk_id": "r_6d07b832a2a59ef2:5",
+          "similarity": 0.7373
+        },
+        {
+          "chunk_id": "r_449930a27628a209:1",
+          "similarity": 0.7155
+        },
+        {
+          "chunk_id": "r_42b9a34e82f6b641:1",
+          "similarity": 0.7133
+        },
+        {
+          "chunk_id": "r_782dcc8235b0bc75:1",
+          "similarity": 0.7096
+        },
+        {
+          "chunk_id": "r_50936cb34a704f97:2",
+          "similarity": 0.7044
+        }
+      ]
+    },
+    {
+      "question": "How well does the noise cancellation work?",
+      "parent_asin": "B0C5ZC7FWR",
+      "hits": [
+        {
+          "chunk_id": "r_ff6e2cbf26721c70:2",
+          "similarity": 0.7915
+        },
+        {
+          "chunk_id": "r_337fe19d92c6cbef:1",
+          "similarity": 0.7913
+        },
+        {
+          "chunk_id": "r_04e2492af3d77c68:1",
+          "similarity": 0.7902
+        },
+        {
+          "chunk_id": "r_af6a5ac66871d24b:1",
+          "similarity": 0.7855
+        },
+        {
+          "chunk_id": "r_d37461069a003407:1",
+          "similarity": 0.7847
+        }
+      ]
+    },
+    {
+      "question": "How well does the noise cancellation work?",
+      "parent_asin": "B0B95V4ZBW",
+      "hits": [
+        {
+          "chunk_id": "r_013a935b76facd06:1",
+          "similarity": 0.7734
+        },
+        {
+          "chunk_id": "r_50936cb34a704f97:2",
+          "similarity": 0.7669
+        },
+        {
+          "chunk_id": "r_ac6140c487d28b7b:1",
+          "similarity": 0.7598
+        },
+        {
+          "chunk_id": "r_a412e0cb30d8284a:8",
+          "similarity": 0.7585
+        },
+        {
+          "chunk_id": "r_1d8a858f6b9a24cb:5",
+          "similarity": 0.7534
+        }
+      ]
+    }
+  ]
+}
