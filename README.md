@@ -31,6 +31,8 @@ cp .env.example .env        # set your own password in both places
 docker compose up -d --wait
 uv run python -m db.migrate   # create or update the tables
 uv run python -m ingest.import_snapshot --data-dir <your data dir> --snapshot-id demo-v1   # needs the local data, see docs/data-source.md
+uv run python -m ingest.chunk_reviews --snapshot-id demo-v1
+uv run python -m ingest.embed_chunks --snapshot-id demo-v1   # needs GEMINI_API_KEY in .env
 ```
 
 ### 2. Start the backend
