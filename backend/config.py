@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.6-flash"
     embedding_model: str = "gemini-embedding-2"
     embedding_dimensions: int = 1536
-
+    snapshot_id: str = "demo-v1"
 
 @lru_cache
 def get_settings() -> Settings:
