@@ -125,3 +125,14 @@ labeled status and label version, never by joining chunks to labels.
   interrupted run (for example when the free quota runs out) resumes without paying twice.
 - `embedding_model` records which model produced each vector; a run with another model is rejected,
   because vectors of different models cannot be compared.
+
+  ## Searching reviews
+`backend/tools/amazon/search_reviews.py` returns the chunks of one product that are closest in meaning
+to a question (cosine distance, `<=>`).
+
+- Exact search: there is no vector index, so the question is compared with every chunk of the product.
+  This is the baseline for the later HNSW experiment.
+- Only chunks of the public snapshot that were embedded with the current model are searched.
+- Every hit carries `review_id`, `char_start` and `char_end`, so it can be shown in the original review.
+- `uv run python -m evals.exact_search --save` runs three fixed questions and saves chunk ids and
+  scores (no review text) to `evals/results/`.
