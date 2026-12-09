@@ -115,3 +115,13 @@ labeled status and label version, never by joining chunks to labels.
   the current rules the run aborts, because rebuilding chunks would also discard their embeddings.
 - `demo-v1`: 1,119 reviews -> 1,874 chunks (287 reviews split).
 - The rules are frozen per snapshot. Changing them means rebuilding chunks and embeddings.
+
+## Embedding chunks
+`uv run python -m ingest.embed_chunks --snapshot-id demo-v1`
+
+- Model: `gemini-embedding-2`, 1,536 dimensions. The input is the review title plus the chunk text
+  with HTML removed; the stored `chunk_text` stays verbatim.
+- Only chunks without an embedding are sent to the API, and every batch is saved immediately, so an
+  interrupted run (for example when the free quota runs out) resumes without paying twice.
+- `embedding_model` records which model produced each vector; a run with another model is rejected,
+  because vectors of different models cannot be compared.
