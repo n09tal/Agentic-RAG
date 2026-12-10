@@ -136,3 +136,17 @@ to a question (cosine distance, `<=>`).
 - Every hit carries `review_id`, `char_start` and `char_end`, so it can be shown in the original review.
 - `uv run python -m evals.exact_search --save` runs three fixed questions and saves chunk ids and
   scores (no review text) to `evals/results/`.
+
+  ## Labeling aspects
+`uv run python -m ingest.label_aspects --snapshot-id demo-v1`
+
+- Gemini labels each review for three aspects (`battery`, `noise_cancellation`, `comfort`) with a
+  sentiment (`positive`, `negative`, `neutral`, `mixed`) and an evidence quote.
+- A label is kept only if its quote appears verbatim in the review and no aspect repeats; otherwise
+  the review is marked `failed` and retried on the next run.
+- `label_status`: `labeled` with no aspect rows means "processed, none of the three aspects
+  mentioned"; `unlabeled` means not processed yet; `failed` means the labels did not pass the checks.
+- `label_version` is `aspects-v1/<model>`. A run with another version is rejected, so labels of
+  different prompts or models are never counted together.
+- Reviews go to Gemini 50 at a time and each batch is saved at once, so a run stopped by the free
+  quota resumes without paying twice.
