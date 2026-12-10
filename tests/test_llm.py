@@ -1,9 +1,9 @@
 from types import SimpleNamespace
 
 import pytest
-
+from pydantic import BaseModel, ValidationError
 from backend.config import Settings
-from backend.llm import MissingApiKeyError, embed_texts, format_document, format_query, generate_text
+from backend.llm import MissingApiKeyError, embed_texts, format_document, format_query, generate_json, generate_text
 from backend.smoke_test import cosine_similarity, extract_quote, pick_review
 
 
@@ -82,3 +82,23 @@ def test_pick_review_finds_a_medium_length_battery_review():
     ]
 
     assert pick_review(records)["review_id"] == "r_3"
+
+class Verdict(BaseModel):
+    ok: bool
+
+
+def test_generate_json_asks_for_the_schema_and_parses_the_reply(monkeypatch):
+    calls, replies = [], iter(['{"ok": true}', "not json"])
+
+    def fake_generate_content(*, model, contents, config):
+        calls.append(config)
+        return SimpleNamespace(text=next(replies))
+
+    fake_client = FakeClient(SimpleNamespace(generate_content=fake_generate_content))
+    monkeypatch.setattr("backend.llm.genai.Client", lambda api_key: fake_client)
+
+    assert generate_json(make_settings("key"), "Is it ok?", Verdict) == Verdict(ok=True)
+    assert calls[0].response_mime_type == "application/json"
+    assert calls[0].response_schema is Verdict
+    with pytest.raises(ValidationError):
+        generate_json(make_settings("key"), "Is it ok?", Verdict)
