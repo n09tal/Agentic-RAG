@@ -29,10 +29,20 @@ Excerpts:
 {excerpts}"""
 
 
+class RunInfo(BaseModel):
+    """What produced an answer: which models, how many excerpts and which data snapshot."""
+
+    model: str
+    embedding_model: str
+    top_k: int
+    snapshot_id: str
+
+
 class Answer(BaseModel):
     answer: str
     cited_review_ids: list[str]
     sources: list[ReviewHit]
+    run: RunInfo
 
 
 def build_prompt(question: str, hits: list[ReviewHit]) -> str:
@@ -44,9 +54,12 @@ def build_prompt(question: str, hits: list[ReviewHit]) -> str:
 
 
 def answer_question(conn: psycopg.Connection, settings: Settings, question: str, parent_asin: str) -> Answer:
+    run = RunInfo(model=settings.gemini_model, embedding_model=settings.embedding_model, top_k=TOP_K,
+                  snapshot_id=settings.snapshot_id)
     hits = search_reviews(conn, settings, embed_question(settings, question), parent_asin, TOP_K)
+    not_enough = Answer(answer=NOT_ENOUGH_MESSAGE, cited_review_ids=[], sources=hits, run=run)
     if not hits:
-        return Answer(answer=NOT_ENOUGH_MESSAGE, cited_review_ids=[], sources=[])
+        return not_enough
 
     reply = generate_text(settings, build_prompt(question, hits)).strip()
     # Drop citations of reviews that were not retrieved: the model must not point to anything else.
@@ -55,5 +68,5 @@ def answer_question(conn: psycopg.Connection, settings: Settings, question: str,
     cited = list(dict.fromkeys(CITATION.findall(reply)))
 
     if NOT_ENOUGH in reply or not cited:
-        return Answer(answer=NOT_ENOUGH_MESSAGE, cited_review_ids=[], sources=[])
-    return Answer(answer=reply, cited_review_ids=cited, sources=hits)
+        return not_enough
+    return Answer(answer=reply, cited_review_ids=cited, sources=hits, run=run)

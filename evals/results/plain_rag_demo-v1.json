@@ -1,0 +1,78 @@
+[
+  {
+    "question": "Do these headphones feel too tight after a while?",
+    "parent_asin": "B0B95V4ZBW",
+    "expected": "answered",
+    "status": "answered",
+    "cited_review_ids": [
+      "r_de02228b9d2abd2e",
+      "r_f29a2f54df0590f0",
+      "r_2152fe79509907e4",
+      "r_1d8a858f6b9a24cb",
+      "r_6997c53a454ddeb1"
+    ],
+    "retrieved": [
+      {
+        "chunk_id": "r_de02228b9d2abd2e:3",
+        "similarity": 0.8145
+      },
+      {
+        "chunk_id": "r_6997c53a454ddeb1:4",
+        "similarity": 0.7846
+      },
+      {
+        "chunk_id": "r_f29a2f54df0590f0:1",
+        "similarity": 0.7779
+      },
+      {
+        "chunk_id": "r_2152fe79509907e4:2",
+        "similarity": 0.7768
+      },
+      {
+        "chunk_id": "r_1d8a858f6b9a24cb:4",
+        "similarity": 0.7648
+      }
+    ],
+    "run": {
+      "model": "gemini-3.6-flash",
+      "embedding_model": "gemini-embedding-2",
+      "top_k": 5,
+      "snapshot_id": "demo-v1"
+    }
+  },
+  {
+    "question": "How good is the camera?",
+    "parent_asin": "B0B95V4ZBW",
+    "expected": "not_enough_evidence",
+    "status": "not_enough_evidence",
+    "cited_review_ids": [],
+    "retrieved": [
+      {
+        "chunk_id": "r_f85af83ecf69f2f4:1",
+        "similarity": 0.671
+      },
+      {
+        "chunk_id": "r_b18c45d91976fa15:1",
+        "similarity": 0.6604
+      },
+      {
+        "chunk_id": "r_5bfb39876bb690c4:1",
+        "similarity": 0.6544
+      },
+      {
+        "chunk_id": "r_2c1cbc5103c9ed40:1",
+        "similarity": 0.6524
+      },
+      {
+        "chunk_id": "r_03d0d1707975c103:1",
+        "similarity": 0.6516
+      }
+    ],
+    "run": {
+      "model": "gemini-3.6-flash",
+      "embedding_model": "gemini-embedding-2",
+      "top_k": 5,
+      "snapshot_id": "demo-v1"
+    }
+  }
+]

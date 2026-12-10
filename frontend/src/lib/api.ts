@@ -17,10 +17,18 @@ export type ReviewHit = {
   similarity: number;
 };
 
+export type RunInfo = {
+  model: string;
+  embedding_model: string;
+  top_k: number;
+  snapshot_id: string;
+};
+
 export type Answer = {
   answer: string;
   cited_review_ids: string[];
   sources: ReviewHit[];
+  run: RunInfo;
 };
 
 export type Review = {
