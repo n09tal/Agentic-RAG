@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
+import { API_BASE_URL } from "@/lib/api";
 
 type Status = "checking" | "ready" | "not_ready" | "offline";
 
