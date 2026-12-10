@@ -6,7 +6,7 @@ An AI agent that answers questions about headphones using real Amazon reviews
 (Amazon Reviews 2023). Every number is recomputable from the database, and every quote
 links back to the original review.
 
-> **Status:** local development environment, data snapshot `demo-v1` (1,119 English reviews of two headphones), and model access are ready. Retrieval and agent features are in progress.
+> **Status:** first end-to-end version: pick one of two headphones, ask a question in the web page, and get an answer that cites real reviews, each opening the original review with the quoted passage highlighted (plain RAG over snapshot `demo-v1`, 1,119 English reviews). The agent is in progress.
 
 ## Tech stack
 
