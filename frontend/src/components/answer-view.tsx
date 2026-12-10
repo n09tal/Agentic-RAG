@@ -26,10 +26,25 @@ function AnswerText({ answer, cited }: { answer: string; cited: string[] }) {
   );
 }
 
+/** How this answer was produced, so it can be reproduced. */
+function RunNote({ answer }: { answer: Answer }) {
+  const { run } = answer;
+  return (
+    <p className="text-xs text-zinc-500">
+      Model {run.model} · top {run.top_k} excerpts by {run.embedding_model} · data snapshot {run.snapshot_id}
+    </p>
+  );
+}
+
 export function AnswerView({ answer }: { answer: Answer }) {
   const cited = answer.cited_review_ids;
   if (cited.length === 0) {
-    return <p className="text-zinc-600 dark:text-zinc-400">{answer.answer}</p>;
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-zinc-600 dark:text-zinc-400">{answer.answer}</p>
+        <RunNote answer={answer} />
+      </div>
+    );
   }
   const citedHits = cited.map((id) => answer.sources.find((hit) => hit.review_id === id)!);
 
@@ -58,6 +73,7 @@ export function AnswerView({ answer }: { answer: Answer }) {
           ))}
         </ol>
       </div>
+      <RunNote answer={answer} />
     </div>
   );
 }
