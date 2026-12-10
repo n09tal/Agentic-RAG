@@ -1,6 +1,6 @@
 from google import genai
 from google.genai import types
-from pydantic import SecretStr
+from pydantic import BaseModel, SecretStr
 
 from backend.config import Settings
 
@@ -23,6 +23,17 @@ def generate_text(settings: Settings, prompt: str) -> str:
     with gemini_client(settings) as client:
         response = client.models.generate_content(model=settings.gemini_model, contents=prompt)
     return response.text or ""
+
+
+def generate_json[T: BaseModel](settings: Settings, prompt: str, schema: type[T]) -> T:
+    """Ask for JSON that follows `schema` and parse it; raises pydantic.ValidationError if it does not."""
+    with gemini_client(settings) as client:
+        response = client.models.generate_content(
+            model=settings.gemini_model,
+            contents=prompt,
+            config=types.GenerateContentConfig(response_mime_type="application/json", response_schema=schema),
+        )
+    return schema.model_validate_json(response.text or "")
 
 
 def format_query(question: str) -> str:
