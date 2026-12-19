@@ -150,3 +150,6 @@ to a question (cosine distance, `<=>`).
   different prompts or models are never counted together.
 - Reviews go to Gemini 50 at a time and each batch is saved at once, so a run stopped by the free
   quota resumes without paying twice.
+- Manual check: `uv run python -m evals.review_labels` shows 30 labeled reviews (first some that
+  praise one aspect and criticize another, and some with no aspect) and records whether all labels
+  are right. Verdicts go to `evals/results/label_review_aspects-v1.json` (ids and labels only).
