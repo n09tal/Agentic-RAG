@@ -1,0 +1,371 @@
+{
+  "label_version": "aspects-v1/gemini-3.6-flash",
+  "snapshot_id": "demo-v1",
+  "sample": [
+    "r_1972a4c1bb35573b",
+    "r_0002113aa16ca875",
+    "r_19bcd6e4fd380a9d",
+    "r_013a935b76facd06",
+    "r_0315de786e0eef3b",
+    "r_0b7e0b97fc3b09f1",
+    "r_087e2fc989c0f3a6",
+    "r_0bfe356c539f0d0d",
+    "r_044cc31185978f46",
+    "r_159530ca91b13ad1",
+    "r_01257c9774bf3d98",
+    "r_073aaed786edf85d",
+    "r_18f6d079a395d5dd",
+    "r_0b6f48bef4ecc247",
+    "r_0615e2c4397ded0c",
+    "r_1cbabfabf7a9a2ab",
+    "r_06008c5de265904c",
+    "r_09e8d81c2779cb4f",
+    "r_030d6283984e4827",
+    "r_135b967e9912006f",
+    "r_13e48f68853636f6",
+    "r_075a40f0df6ffe66",
+    "r_03d0d1707975c103",
+    "r_1655208d416a81ff",
+    "r_123f2de594902c4e",
+    "r_04e2492af3d77c68",
+    "r_03e07b412d22df66",
+    "r_0a9c4f84559c855c",
+    "r_09f605bfb7226fa0",
+    "r_192114c4a67e8b4b"
+  ],
+  "entries": [
+    {
+      "review_id": "r_1972a4c1bb35573b",
+      "labels": [
+        {
+          "aspect": "battery",
+          "sentiment": "positive"
+        },
+        {
+          "aspect": "comfort",
+          "sentiment": "mixed"
+        },
+        {
+          "aspect": "noise_cancellation",
+          "sentiment": "positive"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_0002113aa16ca875",
+      "labels": [
+        {
+          "aspect": "comfort",
+          "sentiment": "mixed"
+        },
+        {
+          "aspect": "noise_cancellation",
+          "sentiment": "positive"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_19bcd6e4fd380a9d",
+      "labels": [
+        {
+          "aspect": "battery",
+          "sentiment": "positive"
+        },
+        {
+          "aspect": "noise_cancellation",
+          "sentiment": "mixed"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_013a935b76facd06",
+      "labels": [
+        {
+          "aspect": "battery",
+          "sentiment": "positive"
+        },
+        {
+          "aspect": "noise_cancellation",
+          "sentiment": "mixed"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_0315de786e0eef3b",
+      "labels": [
+        {
+          "aspect": "battery",
+          "sentiment": "positive"
+        },
+        {
+          "aspect": "comfort",
+          "sentiment": "mixed"
+        },
+        {
+          "aspect": "noise_cancellation",
+          "sentiment": "positive"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_0b7e0b97fc3b09f1",
+      "labels": [],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_087e2fc989c0f3a6",
+      "labels": [],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_0bfe356c539f0d0d",
+      "labels": [],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_044cc31185978f46",
+      "labels": [],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_159530ca91b13ad1",
+      "labels": [],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_01257c9774bf3d98",
+      "labels": [
+        {
+          "aspect": "comfort",
+          "sentiment": "positive"
+        },
+        {
+          "aspect": "noise_cancellation",
+          "sentiment": "positive"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_073aaed786edf85d",
+      "labels": [
+        {
+          "aspect": "comfort",
+          "sentiment": "negative"
+        },
+        {
+          "aspect": "noise_cancellation",
+          "sentiment": "negative"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_18f6d079a395d5dd",
+      "labels": [
+        {
+          "aspect": "noise_cancellation",
+          "sentiment": "positive"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_0b6f48bef4ecc247",
+      "labels": [
+        {
+          "aspect": "comfort",
+          "sentiment": "negative"
+        },
+        {
+          "aspect": "noise_cancellation",
+          "sentiment": "mixed"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_0615e2c4397ded0c",
+      "labels": [
+        {
+          "aspect": "noise_cancellation",
+          "sentiment": "positive"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_1cbabfabf7a9a2ab",
+      "labels": [
+        {
+          "aspect": "comfort",
+          "sentiment": "positive"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_06008c5de265904c",
+      "labels": [],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_09e8d81c2779cb4f",
+      "labels": [
+        {
+          "aspect": "comfort",
+          "sentiment": "positive"
+        },
+        {
+          "aspect": "noise_cancellation",
+          "sentiment": "positive"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_030d6283984e4827",
+      "labels": [
+        {
+          "aspect": "comfort",
+          "sentiment": "negative"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_135b967e9912006f",
+      "labels": [
+        {
+          "aspect": "noise_cancellation",
+          "sentiment": "positive"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_13e48f68853636f6",
+      "labels": [],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_075a40f0df6ffe66",
+      "labels": [
+        {
+          "aspect": "noise_cancellation",
+          "sentiment": "negative"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_03d0d1707975c103",
+      "labels": [],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_1655208d416a81ff",
+      "labels": [
+        {
+          "aspect": "noise_cancellation",
+          "sentiment": "positive"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_123f2de594902c4e",
+      "labels": [],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_04e2492af3d77c68",
+      "labels": [
+        {
+          "aspect": "noise_cancellation",
+          "sentiment": "positive"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_03e07b412d22df66",
+      "labels": [
+        {
+          "aspect": "comfort",
+          "sentiment": "positive"
+        },
+        {
+          "aspect": "noise_cancellation",
+          "sentiment": "neutral"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_0a9c4f84559c855c",
+      "labels": [
+        {
+          "aspect": "noise_cancellation",
+          "sentiment": "positive"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_09f605bfb7226fa0",
+      "labels": [
+        {
+          "aspect": "noise_cancellation",
+          "sentiment": "negative"
+        }
+      ],
+      "verdict": "correct",
+      "note": ""
+    },
+    {
+      "review_id": "r_192114c4a67e8b4b",
+      "labels": [],
+      "verdict": "correct",
+      "note": ""
+    }
+  ],
+  "summary": {
+    "reviewed": 30,
+    "correct": 30,
+    "accuracy": 1.0
+  }
+}
