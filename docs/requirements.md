@@ -39,7 +39,7 @@ Build an AI agent that answers questions about headphones using **real Amazon re
 - **Complaint rate among mentions (secondary)** = reviews with a negative label on the aspect ÷ reviews that mention the aspect
 - Counts are per **review**, never per chunk: one review split into 3 chunks counts once.
 - Rates are computed only from SQL counts, never estimated from search results.
-- The rule for mixed sentiment (e.g. "battery is great but charging case is weak") will be fixed in Step 08.
+- **Mixed sentiment** (e.g. "battery is great but charging case is weak") counts as a mention, not as a complaint: only `negative` labels are explicit complaints. Mixed reviews are reported separately next to every rate.
 
 ## 6. When to Answer "Insufficient Data"
 - The denominator is 0 (no labeled reviews for that product/aspect)
