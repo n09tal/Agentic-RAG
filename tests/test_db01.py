@@ -10,6 +10,8 @@ from pathlib import Path
 import psycopg
 import pytest
 
+from backend.config import Settings
+from backend.tools.amazon.aspect_stats import aspect_stats
 from db.migrate import migrate
 from ingest.db_writer import insert_aspect, insert_chunks, insert_review, review_row, upsert_product
 
@@ -111,3 +113,15 @@ def test_step4_rerunning_the_import_changes_nothing(db):
     assert (second_run["reviews"], second_run["chunks"], second_run["aspects"]) == (0, 0, 0)
     assert count_rows(db) == {"reviews": 1, "review_chunks": 3, "review_aspects": 1}
     assert db.execute(COMPLAINTS, PARAMS).fetchone()[0] == 1
+
+
+def test_step3_and_4_again_with_the_real_stats_tool(db):
+    load_r17(db)
+    load_r17(db)
+    settings = Settings(_env_file=None, database_url="postgresql://unused",
+                        snapshot_id=R17["review"]["snapshot_id"], label_version=PARAMS["version"])
+
+    result = aspect_stats(db, settings, PARAMS["parent_asin"], PARAMS["aspect"])
+
+    assert (result.total_reviews, result.labeled_reviews, result.mentioned, result.negative) == (1, 1, 1, 1)
+    assert result.complaint_rate == 1.0

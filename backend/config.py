@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     embedding_model: str = "gemini-embedding-2"
     embedding_dimensions: int = 1536
     snapshot_id: str = "demo-v1"
+    label_version: str = "aspects-v1/gemini-3.6-flash"
 
 @lru_cache
 def get_settings() -> Settings:

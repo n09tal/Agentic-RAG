@@ -153,3 +153,15 @@ to a question (cosine distance, `<=>`).
 - Manual check: `uv run python -m evals.review_labels` shows 30 labeled reviews (first some that
   praise one aspect and criticize another, and some with no aspect) and records whether all labels
   are right. Verdicts go to `evals/results/label_review_aspects-v1.json` (ids and labels only).
+## Complaint rates
+`backend/tools/amazon/aspect_stats.py` counts, for one product and one aspect, the reviews behind
+every rate. `uv run python -m evals.aspect_rates` prints them for both demo products.
+
+- Only the public snapshot and one fixed label version (`label_version` in `backend/config.py`)
+  are counted. Counts are per review (`count(DISTINCT review_id)`), never per chunk.
+- **Complaint rate** = reviews labeled `negative` on the aspect ÷ labeled reviews of the product.
+  **Among mentions** = the same numerator ÷ labeled reviews that mention the aspect.
+- `mixed` counts as a mention but not as a complaint; it is reported separately.
+- `unlabeled` and `failed` reviews are outside both denominators. Status `partial_coverage` means
+  the rate covers only the labeled reviews; `insufficient_data` means no labeled review, so there is
+  no rate.
