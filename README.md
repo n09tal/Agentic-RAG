@@ -78,15 +78,16 @@ cd frontend && npm run lint && npm run build
 | `frontend/` | Next.js web app |
 | `backend/api/` | FastAPI entry point |
 | `backend/agent/` | Agent state and graph (planned) |
-| `backend/tools/amazon/` | Business tools (planned) |
+| `backend/tools/amazon/` | The three agent tools: find products, count complaints, search reviews |
 | `backend/mcp/` | MCP server and client (planned) |
-| `db/` | Database migrations (planned) |
-| `ingest/` | Data import and embedding (planned) |
+| `db/` | Database migrations |
+| `ingest/` | Data import, chunking, embedding and aspect labeling |
 | `tests/` | Unit and integration tests |
-| `evals/` | Evaluation questions and results (planned) |
+| `evals/` | Evaluation scripts and results |
 | `deploy/` | Deployment configuration (planned) |
 
 ## Docs
 
 - [Requirements: demo questions and answer shape](docs/requirements.md)
 - [Database schema](docs/database.md)
+- [Agent tools](docs/tools.md)
