@@ -31,3 +31,27 @@ uv run python -m backend.tools.amazon.toolbox get_aspect_stats parent_asin=B0C5Z
 uv run python -m backend.tools.amazon.toolbox search_reviews parent_asin=B0C5ZC7FWR query="too tight" limit=3
 ```
 Only `search_reviews` calls Gemini (one embedding).
+
+## Through MCP
+The backend runs the tools through one entry point, `backend/mcp/executor.py`, in one of two modes:
+
+| `TOOL_TRANSPORT` | What happens | Use |
+|---|---|---|
+| `mcp` (default) | The MCP client starts `backend/mcp/server.py` as a child process and calls the tools over stdin/stdout | demo and integration tests |
+| `local` | The same functions are called directly | checking business logic |
+
+- The server publishes the toolbox as it is, so both modes have the same names, arguments, results and
+  error messages.
+- A call the model can correct (unknown product id, bad argument) raises `ToolError` with the reason.
+  Anything else (database, Gemini or the server itself) raises `ToolUnavailableError`.
+- Each request ends after `TOOL_TIMEOUT_SECONDS` (default 30), or at once if the server process exits.
+- A failed MCP call is reported as an error. It never switches to `local`.
+- Every call logs its mode, for example `tool=get_aspect_stats mode=mcp outcome=ok ms=32`.
+
+Compare both modes on the real data:
+```bash
+uv run python -m evals.compare_executors            # no Gemini calls
+uv run python -m evals.compare_executors --search   # also search_reviews, two embedding requests
+```
+If both modes are wrong, look at the data, the SQL or the tool functions. If only MCP is wrong, look at
+the server process, the arguments sent to it or the timeout.

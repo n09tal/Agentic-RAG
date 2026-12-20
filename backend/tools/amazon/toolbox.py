@@ -9,6 +9,7 @@ Try a tool by hand:
 
 import argparse
 import json
+import logging
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -23,8 +24,15 @@ from backend.tools.amazon.find_products import ProductMatches, find_products
 from backend.tools.amazon.search_reviews import ReviewHit, embed_question, search_reviews
 
 
+logger = logging.getLogger(__name__)
+
+
 class ToolError(Exception):
     """A problem the caller can fix, with a message written for the model and the user."""
+
+
+class ToolUnavailableError(Exception):
+    """The tool could not run (database, Gemini or tool server), so different arguments would not help."""
 
 
 class ToolArgs(BaseModel):
@@ -111,6 +119,17 @@ TOOLS = {
 }
 
 
+class ToolInfo(BaseModel):
+    name: str
+    description: str
+    input_schema: dict
+
+
+def list_tools() -> list[ToolInfo]:
+    return [ToolInfo(name=name, description=tool.description, input_schema=tool.args.model_json_schema())
+            for name, tool in TOOLS.items()]
+
+
 def call_tool(conn: psycopg.Connection, settings: Settings, name: str, arguments: dict) -> dict:
     """Check the arguments, run the tool and return its result as JSON-ready data."""
     tool = TOOLS.get(name)
@@ -124,6 +143,18 @@ def call_tool(conn: psycopg.Connection, settings: Settings, name: str, arguments
     return tool.run(conn, settings, args).model_dump(mode="json")
 
 
+def run_tool(settings: Settings, name: str, arguments: dict) -> dict:
+    """call_tool on its own database connection; unexpected failures are logged and raised as ToolUnavailableError."""
+    try:
+        with psycopg.connect(settings.database_url, autocommit=True, connect_timeout=5) as conn:
+            return call_tool(conn, settings, name, arguments)
+    except ToolError:
+        raise
+    except Exception as error:
+        logger.exception("%s failed", name)
+        raise ToolUnavailableError(f"{name} could not run ({type(error).__name__}).") from error
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Call one tool by hand and print its JSON result.")
@@ -131,13 +162,11 @@ def main() -> None:
     parser.add_argument("arguments", nargs="*", metavar="name=value")
     args = parser.parse_args()
 
-    settings = get_settings()
     arguments = dict(item.partition("=")[::2] for item in args.arguments)
-    with psycopg.connect(settings.database_url, autocommit=True) as conn:
-        try:
-            result = call_tool(conn, settings, args.tool, arguments)
-        except ToolError as error:
-            sys.exit(str(error))
+    try:
+        result = run_tool(get_settings(), args.tool, arguments)
+    except (ToolError, ToolUnavailableError) as error:
+        sys.exit(str(error))
     print(json.dumps(result, indent=2, ensure_ascii=False))
 
 
