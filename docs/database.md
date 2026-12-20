@@ -126,7 +126,7 @@ labeled status and label version, never by joining chunks to labels.
 - `embedding_model` records which model produced each vector; a run with another model is rejected,
   because vectors of different models cannot be compared.
 
-  ## Searching reviews
+## Searching reviews
 `backend/tools/amazon/search_reviews.py` returns the chunks of one product that are closest in meaning
 to a question (cosine distance, `<=>`).
 
@@ -137,7 +137,7 @@ to a question (cosine distance, `<=>`).
 - `uv run python -m evals.exact_search --save` runs three fixed questions and saves chunk ids and
   scores (no review text) to `evals/results/`.
 
-  ## Labeling aspects
+## Labeling aspects
 `uv run python -m ingest.label_aspects --snapshot-id demo-v1`
 
 - Gemini labels each review for three aspects (`battery`, `noise_cancellation`, `comfort`) with a
@@ -153,6 +153,7 @@ to a question (cosine distance, `<=>`).
 - Manual check: `uv run python -m evals.review_labels` shows 30 labeled reviews (first some that
   praise one aspect and criticize another, and some with no aspect) and records whether all labels
   are right. Verdicts go to `evals/results/label_review_aspects-v1.json` (ids and labels only).
+
 ## Complaint rates
 `backend/tools/amazon/aspect_stats.py` counts, for one product and one aspect, the reviews behind
 every rate. `uv run python -m evals.aspect_rates` prints them for both demo products.
