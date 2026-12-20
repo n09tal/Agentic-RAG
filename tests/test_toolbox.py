@@ -2,38 +2,21 @@ import json
 
 import psycopg
 import pytest
+from psycopg.conninfo import make_conninfo
 
 from backend.config import Settings
-from backend.tools.amazon.toolbox import TOOLS, ToolError, call_tool
-from db.migrate import migrate
-from ingest.db_writer import INSERT_ASPECT, MARK_LABELED, insert_chunks, insert_review, upsert_product
+from backend.tools.amazon.toolbox import TOOLS, ToolError, ToolUnavailableError, call_tool, run_tool
+from tests.conftest import REVIEW_BODY, VECTOR
 
 SETTINGS = Settings(_env_file=None, database_url="postgresql://unused", snapshot_id="demo-test",
                     label_version="aspects-test", embedding_model="test-model")
-BODY = "They squeeze my head after an hour."
-VECTOR = [1.0] + [0.0] * 1535
 
 
 @pytest.fixture
-def db(fresh_database_url, monkeypatch):
-    """One product with one labeled and embedded review; the question is embedded without calling Gemini."""
+def db(one_review_database_url, monkeypatch):
+    """The question is embedded without calling Gemini."""
     monkeypatch.setattr("backend.tools.amazon.toolbox.embed_question", lambda settings, query: VECTOR)
-    migrate(fresh_database_url)
-    with psycopg.connect(fresh_database_url, autocommit=True) as conn:
-        upsert_product(conn, {"parent_asin": "P1", "title": "Sony WH-1000XM5", "brand": "Sony",
-                              "model_number": "WH1000XM5/L", "category": None, "recorded_price": 398})
-        insert_review(conn, {
-            "review_id": "r_1", "parent_asin": "P1", "asin": "P1", "rating": 2, "title": "Tight", "body": BODY,
-            "reviewed_at": "2023-01-01T00:00:00+00:00", "helpful_vote": 0, "verified_purchase": True,
-            "review_language": "en", "language_approved": True, "snapshot_id": "demo-test",
-            "source_file": "reviews.jsonl.gz", "source_line": 1,
-        })
-        insert_chunks(conn, "r_1", BODY, [[0, len(BODY)]])
-        conn.execute("UPDATE review_chunks SET embedding = %s::vector, embedding_model = 'test-model'", (str(VECTOR),))
-        label = {"review_id": "r_1", "label_version": "aspects-test", "aspect": "comfort", "sentiment": "negative",
-                 "evidence_quote": BODY}
-        conn.execute(INSERT_ASPECT, label)
-        conn.execute(MARK_LABELED, label)
+    with psycopg.connect(one_review_database_url, autocommit=True) as conn:
         yield conn
 
 
@@ -43,7 +26,7 @@ def test_three_tools_answer_about_the_same_product(db):
     found = call_tool(db, SETTINGS, "search_reviews", {"parent_asin": product, "query": "too tight?"})
 
     assert (stats["negative"], stats["labeled_reviews"], stats["complaint_rate"]) == (1, 1, 1.0)
-    assert [(hit["review_id"], hit["chunk_text"]) for hit in found["excerpts"]] == [("r_1", BODY)]
+    assert [(hit["review_id"], hit["chunk_text"]) for hit in found["excerpts"]] == [("r_1", REVIEW_BODY)]
     assert product == stats["parent_asin"] == found["parent_asin"] == "P1"
     assert stats["snapshot_id"] == found["snapshot_id"] == "demo-test"
     json.dumps([stats, found])
@@ -77,3 +60,13 @@ def test_every_tool_describes_itself_and_its_arguments():
         assert tool.description
         assert schema["additionalProperties"] is False
         assert schema["required"]
+
+
+def test_a_failure_the_caller_cannot_fix_is_not_a_tool_error(fresh_database_url):
+    no_database = make_conninfo(fresh_database_url, dbname="no_such_database")
+    settings = SETTINGS.model_copy(update={"database_url": no_database})
+
+    with pytest.raises(ToolUnavailableError) as raised:
+        run_tool(settings, "find_products", {"query": "Sony"})
+
+    assert str(raised.value) == "find_products could not run (OperationalError)."
