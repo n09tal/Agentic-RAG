@@ -1,0 +1,145 @@
+"""The three Amazon tools behind one entry point: a name plus JSON arguments in, JSON out.
+
+The agent and the MCP server both use TOOLS and call_tool, so they share the same descriptions,
+argument checks and results.
+
+Try a tool by hand:
+    uv run python -m backend.tools.amazon.toolbox find_products query="Sony WH-1000XM5"
+"""
+
+import argparse
+import json
+import sys
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Annotated
+
+import psycopg
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
+
+from backend.config import Settings, get_settings
+from backend.tools.amazon.aspect_stats import Aspect, AspectStats, aspect_stats
+from backend.tools.amazon.find_products import ProductMatches, find_products
+from backend.tools.amazon.search_reviews import ReviewHit, embed_question, search_reviews
+
+
+class ToolError(Exception):
+    """A problem the caller can fix, with a message written for the model and the user."""
+
+
+class ToolArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+ParentAsin = Annotated[str, Field(description="Product id returned by find_products.")]
+
+
+class FindProductsArgs(ToolArgs):
+    query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)] = Field(
+        description="One product name or model exactly as the user wrote it. Never complete or guess a model number."
+    )
+
+
+class AspectStatsArgs(ToolArgs):
+    parent_asin: ParentAsin
+    aspect: Aspect
+
+
+class SearchReviewsArgs(ToolArgs):
+    parent_asin: ParentAsin
+    query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)] = Field(
+        description="What to look for, as a short English question or phrase."
+    )
+    limit: int = Field(default=5, ge=1, le=10, description="How many excerpts to return.")
+
+
+class ReviewExcerpts(BaseModel):
+    parent_asin: str
+    snapshot_id: str
+    excerpts: list[ReviewHit]
+
+
+def run_find_products(conn: psycopg.Connection, settings: Settings, args: FindProductsArgs) -> ProductMatches:
+    return find_products(conn, settings, args.query)
+
+
+def run_aspect_stats(conn: psycopg.Connection, settings: Settings, args: AspectStatsArgs) -> AspectStats:
+    require_product(conn, args.parent_asin)
+    return aspect_stats(conn, settings, args.parent_asin, args.aspect)
+
+
+def run_search_reviews(conn: psycopg.Connection, settings: Settings, args: SearchReviewsArgs) -> ReviewExcerpts:
+    require_product(conn, args.parent_asin)
+    hits = search_reviews(conn, settings, embed_question(settings, args.query), args.parent_asin, args.limit)
+    return ReviewExcerpts(parent_asin=args.parent_asin, snapshot_id=settings.snapshot_id, excerpts=hits)
+
+
+def require_product(conn: psycopg.Connection, parent_asin: str) -> None:
+    if conn.execute("SELECT 1 FROM products WHERE parent_asin = %s", (parent_asin,)).fetchone() is None:
+        raise ToolError(f"Unknown parent_asin {parent_asin!r}. Call find_products first and use an id it returns.")
+
+
+@dataclass(frozen=True)
+class Tool:
+    description: str
+    args: type[ToolArgs]
+    run: Callable[[psycopg.Connection, Settings, ToolArgs], BaseModel]
+
+
+TOOLS = {
+    "find_products": Tool(
+        "Identify one product by name or model. Status 'matched' gives the product; 'needs_choice' gives "
+        "candidates that the user must choose from; 'not_found' means it is not in the dataset. "
+        "recorded_price is a historical price from the dataset, or null if unknown.",
+        FindProductsArgs,
+        run_find_products,
+    ),
+    "get_aspect_stats": Tool(
+        "Count how many English reviews of one product mention an aspect and how many complain about it. "
+        "The only source for percentages and comparisons. complaint_rate is negative / labeled_reviews; "
+        "complaint_rate_among_mentions is negative / mentioned. Status 'partial_coverage' means only the "
+        "labeled reviews are covered; 'insufficient_data' means there is no rate.",
+        AspectStatsArgs,
+        run_aspect_stats,
+    ),
+    "search_reviews": Tool(
+        "Find verbatim excerpts of one product's English reviews that are closest in meaning to a query, with "
+        "review ids to cite. Use it for examples and quotes only, never to estimate how common something is.",
+        SearchReviewsArgs,
+        run_search_reviews,
+    ),
+}
+
+
+def call_tool(conn: psycopg.Connection, settings: Settings, name: str, arguments: dict) -> dict:
+    """Check the arguments, run the tool and return its result as JSON-ready data."""
+    tool = TOOLS.get(name)
+    if tool is None:
+        raise ToolError(f"Unknown tool {name!r}. Available tools: {', '.join(TOOLS)}.")
+    try:
+        args = tool.args.model_validate(arguments)
+    except ValidationError as error:
+        problems = "; ".join(f"{'.'.join(map(str, item['loc']))}: {item['msg']}" for item in error.errors())
+        raise ToolError(f"Invalid arguments for {name}: {problems}") from error
+    return tool.run(conn, settings, args).model_dump(mode="json")
+
+
+def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(description="Call one tool by hand and print its JSON result.")
+    parser.add_argument("tool", choices=TOOLS)
+    parser.add_argument("arguments", nargs="*", metavar="name=value")
+    args = parser.parse_args()
+
+    settings = get_settings()
+    arguments = dict(item.partition("=")[::2] for item in args.arguments)
+    with psycopg.connect(settings.database_url, autocommit=True) as conn:
+        try:
+            result = call_tool(conn, settings, args.tool, arguments)
+        except ToolError as error:
+            sys.exit(str(error))
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

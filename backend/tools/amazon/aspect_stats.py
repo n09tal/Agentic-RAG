@@ -4,7 +4,7 @@ Every rate the agent reports comes from these SQL counts, never from a handful o
 Counts are per review (deduplicated by review_id) and use one fixed snapshot and label version.
 """
 
-from typing import Literal
+from typing import Literal, get_args
 
 import psycopg
 from psycopg.rows import dict_row
@@ -12,7 +12,8 @@ from pydantic import BaseModel
 
 from backend.config import Settings
 
-ASPECTS = ("battery", "noise_cancellation", "comfort")
+Aspect = Literal["battery", "noise_cancellation", "comfort"]
+ASPECTS = get_args(Aspect)
 
 COUNTS = """
 SELECT count(DISTINCT r.review_id) AS total_reviews,
