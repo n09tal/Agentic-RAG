@@ -36,6 +36,24 @@ def generate_json[T: BaseModel](settings: Settings, prompt: str, schema: type[T]
     return schema.model_validate_json(response.text or "")
 
 
+async def generate_with_tools(settings: Settings, system: str, messages: list[types.Content],
+                              tools: list[types.FunctionDeclaration], may_call_tools: bool) -> types.Content:
+    """Let Gemini ask for tools or answer. Returns its whole message: the next request must include it unchanged."""
+    mode = types.FunctionCallingConfigMode.AUTO if may_call_tools else types.FunctionCallingConfigMode.NONE
+    config = types.GenerateContentConfig(
+        system_instruction=system,
+        tools=[types.Tool(function_declarations=tools)],
+        tool_config=types.ToolConfig(function_calling_config=types.FunctionCallingConfig(mode=mode)),
+    )
+    client = gemini_client(settings)
+    async with client.aio as async_client:
+        response = await async_client.models.generate_content(
+            model=settings.gemini_model, contents=messages, config=config
+        )
+    message = response.candidates[0].content if response.candidates else None
+    return message or types.Content(role="model", parts=[])
+
+
 def format_query(question: str) -> str:
     return f"task: question answering | query: {question}"
 

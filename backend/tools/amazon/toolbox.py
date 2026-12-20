@@ -44,7 +44,8 @@ ParentAsin = Annotated[str, Field(description="Product id returned by find_produ
 
 class FindProductsArgs(ToolArgs):
     query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)] = Field(
-        description="One product name or model exactly as the user wrote it. Never complete or guess a model number."
+        description="One product name or model as the user wrote it. Translate a brand or common words into English "
+        "('索尼头戴耳机' is 'Sony headphones'), but copy model numbers unchanged and never complete or guess one."
     )
 
 
