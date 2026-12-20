@@ -1,0 +1,133 @@
+[
+  {
+    "question": "Do reviewers mention a tight fit?",
+    "products": [
+      "B0B95V4ZBW"
+    ],
+    "chose_the_needed_tools": true,
+    "status": "answered",
+    "model_calls": 2,
+    "tool_calls": [
+      {
+        "tool": "get_aspect_stats",
+        "arguments": {
+          "parent_asin": "B0B95V4ZBW",
+          "aspect": "comfort"
+        },
+        "outcome": "ok",
+        "result": {
+          "negative": 19,
+          "labeled_reviews": 210,
+          "total_reviews": 322,
+          "complaint_rate": 0.0905,
+          "status": "partial_coverage"
+        }
+      },
+      {
+        "tool": "search_reviews",
+        "arguments": {
+          "query": "tight fit clamp pressure",
+          "parent_asin": "B0B95V4ZBW"
+        },
+        "outcome": "ok",
+        "result": {
+          "review_ids": [
+            "r_de02228b9d2abd2e",
+            "r_6997c53a454ddeb1",
+            "r_1d8a858f6b9a24cb",
+            "r_f29a2f54df0590f0",
+            "r_1e742658d3be9922"
+          ]
+        }
+      }
+    ],
+    "run": {
+      "model": "gemini-3.6-flash",
+      "snapshot_id": "demo-v1",
+      "label_version": "aspects-v1/gemini-3.6-flash",
+      "tool_transport": "mcp"
+    }
+  },
+  {
+    "question": "Which has a higher complaint rate for comfort? Show examples.",
+    "products": [
+      "B0C5ZC7FWR",
+      "B0B95V4ZBW"
+    ],
+    "chose_the_needed_tools": true,
+    "status": "answered",
+    "model_calls": 2,
+    "tool_calls": [
+      {
+        "tool": "get_aspect_stats",
+        "arguments": {
+          "aspect": "comfort",
+          "parent_asin": "B0B95V4ZBW"
+        },
+        "outcome": "ok",
+        "result": {
+          "negative": 19,
+          "labeled_reviews": 210,
+          "total_reviews": 322,
+          "complaint_rate": 0.0905,
+          "status": "partial_coverage"
+        }
+      },
+      {
+        "tool": "get_aspect_stats",
+        "arguments": {
+          "parent_asin": "B0C5ZC7FWR",
+          "aspect": "comfort"
+        },
+        "outcome": "ok",
+        "result": {
+          "negative": 76,
+          "labeled_reviews": 508,
+          "total_reviews": 797,
+          "complaint_rate": 0.1496,
+          "status": "partial_coverage"
+        }
+      },
+      {
+        "tool": "search_reviews",
+        "arguments": {
+          "query": "comfort issues uncomfortable pain",
+          "parent_asin": "B0B95V4ZBW"
+        },
+        "outcome": "ok",
+        "result": {
+          "review_ids": [
+            "r_bb5b58dfdeadb890",
+            "r_5c4c97f3e705db5c",
+            "r_2152fe79509907e4",
+            "r_6c42796dabec56d0",
+            "r_7c9ee77bac1c552b"
+          ]
+        }
+      },
+      {
+        "tool": "search_reviews",
+        "arguments": {
+          "parent_asin": "B0C5ZC7FWR",
+          "query": "comfort issues uncomfortable pain"
+        },
+        "outcome": "ok",
+        "result": {
+          "review_ids": [
+            "r_0670b0ede9f4fec2",
+            "r_34a49e9e250979d3",
+            "r_bc53b38808d75c7d",
+            "r_48790be0c8ca6767",
+            "r_cac9f4472f3c2793"
+          ]
+        }
+      }
+    ],
+    "run": {
+      "model": "gemini-3.6-flash",
+      "snapshot_id": "demo-v1",
+      "label_version": "aspects-v1/gemini-3.6-flash",
+      "tool_transport": "mcp"
+    }
+  }
+]

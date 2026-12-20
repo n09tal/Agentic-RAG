@@ -14,7 +14,7 @@ links back to the original review.
 - **Database:** PostgreSQL 17 + pgvector, run with Docker Compose
 - **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS
 - **Tooling:** uv, npm, pytest, ESLint, GitHub Actions
-- **Agent tools:** MCP Python SDK over stdio
+- **Agent:** LangGraph for the control flow, Gemini function calling, tools over MCP (Python SDK, stdio)
 - **Models:** Gemini API via the Google Gen AI SDK: `gemini-3.6-flash` for answers, `gemini-embedding-2` for embeddings (1,536 dimensions)
 
 ## Getting started
@@ -78,7 +78,7 @@ cd frontend && npm run lint && npm run build
 |---|---|
 | `frontend/` | Next.js web app |
 | `backend/api/` | FastAPI entry point |
-| `backend/agent/` | Agent state and graph (planned) |
+| `backend/agent/` | The agent: LangGraph graph, state and Gemini instructions |
 | `backend/tools/amazon/` | The three agent tools: find products, count complaints, search reviews |
 | `backend/mcp/` | MCP server and client for the agent tools |
 | `db/` | Database migrations |
@@ -92,3 +92,4 @@ cd frontend && npm run lint && npm run build
 - [Requirements: demo questions and answer shape](docs/requirements.md)
 - [Database schema](docs/database.md)
 - [Agent tools](docs/tools.md)
+- [Agent](docs/agent.md)
