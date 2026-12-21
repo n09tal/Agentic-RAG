@@ -30,6 +30,12 @@ QUESTION = """Confirmed products:
 
 Question: {question}"""
 
+# Put before QUESTION when the user asks a follow-up in the same conversation.
+EARLIER = """Earlier question in this conversation: {question}
+The confirmed products come from it. Use them unless the new question names another product.
+
+"""
+
 REVISE = """Your draft was checked against the tool results and has these problems:
 {problems}
 

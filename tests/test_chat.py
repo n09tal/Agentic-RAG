@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.agent.nodes import CHECKING
-from backend.api.chat import SERVICE_UNAVAILABLE, ChatRequest, chat
+from backend.api.chat import SERVICE_UNAVAILABLE, Run, stream_run
 from backend.api.main import app
 from backend.config import Settings, get_settings
 from backend.tools.amazon.toolbox import ToolUnavailableError
@@ -44,9 +44,9 @@ def client(monkeypatch):
     app.dependency_overrides.clear()
 
 
-def ask(client, question="Is the Sony WH-1000XM5 tight?"):
-    """Send a question and return the events as (name, data) pairs."""
-    with client.stream("POST", "/chat", json={"question": question}) as response:
+def stream(client, path, body):
+    """Post to a streaming endpoint and return the events as (name, data) pairs."""
+    with client.stream("POST", path, json=body) as response:
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("text/event-stream")
         text = response.read().decode()
@@ -55,6 +55,10 @@ def ask(client, question="Is the Sony WH-1000XM5 tight?"):
         fields = dict(line.split(": ", 1) for line in block.splitlines() if not line.startswith(":"))
         events.append((fields["event"], json.loads(fields["data"])))
     return events
+
+
+def ask(client, question="Is the Sony WH-1000XM5 tight?"):
+    return stream(client, "/chat", {"question": question})
 
 
 def test_steps_arrive_before_the_answer_with_its_counts_and_reviews(client, gemini):
@@ -131,7 +135,7 @@ def test_the_agent_stops_when_the_browser_goes_away(gemini, monkeypatch):
     gemini.script = [asks_for(FIND)]
 
     async def leave_after_the_first_step():
-        events = chat(ChatRequest(question="Is the Sony WH-1000XM5 tight?"), SETTINGS)
+        events = stream_run(Run("Is the Sony WH-1000XM5 tight?", {}, None, None), SETTINGS)
         assert (await anext(events)).event == "started"
         assert (await anext(events)).data.message == "Finding products…"
         await events.aclose()

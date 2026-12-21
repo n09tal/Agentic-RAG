@@ -20,13 +20,16 @@ def insert_review(conn, review_id="r_1", rating=5, language="en", line=1):
 
 
 def test_migrations_create_the_core_tables(fresh_database_url):
-    assert migrate(fresh_database_url) == ["0001_extensions", "0002_core_tables", "0003_embedding_model"]
+    assert migrate(fresh_database_url) == [
+        "0001_extensions", "0002_core_tables", "0003_embedding_model", "0004_chat_sessions",
+    ]
     
     with psycopg.connect(fresh_database_url) as conn:
         tables = {row[0] for row in conn.execute(
             "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"
         )}
-    assert {"products", "reviews", "review_chunks", "review_aspects", "schema_migrations"} <= tables
+    assert {"products", "reviews", "review_chunks", "review_aspects", "schema_migrations",
+            "chat_sessions", "pending_clarifications"} <= tables
 
 
 def test_running_migrations_again_changes_nothing(fresh_database_url):

@@ -17,7 +17,7 @@ from backend.agent.checks import stats_summary
 from backend.agent.nodes import (
     MAX_REVISIONS, MAX_TOOL_CALLS, Nodes, after_check, after_decide, after_tools, ignore,
 )
-from backend.agent.prompts import NO_PRODUCTS, QUESTION
+from backend.agent.prompts import EARLIER, NO_PRODUCTS, QUESTION
 from backend.agent.state import AgentState, Report
 from backend.config import Settings
 from backend.llm import MissingApiKeyError
@@ -47,9 +47,10 @@ def build_graph(nodes: Nodes) -> CompiledStateGraph:
     return graph.compile()
 
 
-def first_message(question: str, products: dict[str, str]) -> types.Content:
+def first_message(question: str, products: dict[str, str], earlier_question: str | None = None) -> types.Content:
     listed = "\n".join(f"- {parent_asin}: {title}" for parent_asin, title in products.items())
-    return types.Content(role="user", parts=[types.Part(text=QUESTION.format(
+    earlier = EARLIER.format(question=earlier_question) if earlier_question else ""
+    return types.Content(role="user", parts=[types.Part(text=earlier + QUESTION.format(
         products=listed or NO_PRODUCTS, question=question
     ))])
 
@@ -61,17 +62,23 @@ def stopped(state: AgentState, status: str, reason: str) -> AgentState:
 
 
 async def run_agent(
-    settings: Settings, executor: ToolExecutor, question: str, products: dict[str, str], report: Report = ignore
+    settings: Settings,
+    executor: ToolExecutor,
+    question: str,
+    products: dict[str, str],
+    report: Report = ignore,
+    earlier_question: str | None = None,
 ) -> AgentState:
     """Answer one question. `products` are the ones the user already chose: parent_asin -> title.
 
-    `report` is told when each tool call and each check starts and finishes.
+    `report` is told when each tool call and each check starts and finishes. `earlier_question` is the
+    previous question of the conversation, for a follow-up such as "What about battery?".
     Always returns within settings.agent_timeout_seconds, with a status that says how the run ended.
     """
     state: AgentState = {
         "question": question,
         "products": products,
-        "messages": [first_message(question, products)],
+        "messages": [first_message(question, products, earlier_question)],
         "evidence": [],
         "model_calls": 0,
         "candidates": [],
