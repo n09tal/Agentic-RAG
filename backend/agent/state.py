@@ -12,9 +12,21 @@ class ToolRecord(BaseModel):
 
     tool: str
     arguments: dict[str, Any]
-    outcome: Literal["ok", "error"]
+    outcome: Literal["ok", "error", "unavailable"]
     result: dict[str, Any]
     ms: int
+
+
+Status = Literal[
+    "running",
+    "answered",  # every check passed
+    "partial",  # only the part that passed the checks
+    "not_enough_evidence",
+    "needs_choice",  # the user has to pick one of the candidates
+    "not_found",  # no such product: the user has to rephrase
+    "timed_out",
+    "failed",  # the model or the tools were unavailable
+]
 
 
 class AgentState(TypedDict):
@@ -24,5 +36,9 @@ class AgentState(TypedDict):
     evidence: Annotated[list[ToolRecord], operator.add]
     model_calls: Annotated[int, operator.add]
     candidates: list[dict[str, Any]]  # products the user has to choose from
-    status: Literal["running", "answered", "needs_choice"]
+    not_found: list[str]  # names that match no product
+    problems: Annotated[list[str], operator.add]  # kinds of problems the checks found, over all drafts
+    revisions: int  # how often the model had to correct its draft
+    cited_review_ids: list[str]
+    status: Status
     answer: str
