@@ -1,4 +1,8 @@
 """POST /chat: the agent answers one question and streams each step as a server-sent event.
+POST /chat/choice: the user picked one of the candidates; the original question is answered for that product.
+
+With a session token from POST /sessions, a question can follow up on the previous one, and a
+"Which product did you mean?" is saved so that one of its candidates can be clicked once.
 
 Events, in this order:
     started   {"request_id"}                     at once, so the page can show that work began
@@ -11,15 +15,18 @@ import asyncio
 import logging
 import time
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
+from dataclasses import dataclass
 from typing import Annotated, Literal
 
-from fastapi import APIRouter
+import psycopg
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, StringConstraints
 
 from backend.agent.graph import run_agent
 from backend.agent.state import AgentState, Progress, Status
+from backend.api import sessions
 from backend.api.reviews import SettingsDep
 from backend.config import Settings
 from backend.mcp.executor import open_executor
@@ -29,10 +36,28 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 SERVICE_UNAVAILABLE = "The assistant is unavailable right now. Please try again later."
+SESSION_EXPIRED = "This conversation has ended. Please start a new one."
 
 
 class ChatRequest(BaseModel):
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+    session_token: str | None = None  # without one there are no follow-ups and no clickable candidates
+
+
+class ChoiceRequest(BaseModel):
+    session_token: str
+    request_id: str  # of the answer that listed the candidates
+    parent_asin: str
+
+
+@dataclass(frozen=True)
+class Run:
+    """What the agent is asked to do, after the session and the choice were checked."""
+
+    question: str
+    products: dict[str, str]
+    earlier_question: str | None
+    session_hash: str | None
 
 
 class ProductRef(BaseModel):
@@ -113,8 +138,67 @@ def build_result(request_id: str, settings: Settings, state: AgentState) -> Chat
     )
 
 
+def with_database[T](settings: Settings, work: Callable[[psycopg.Connection], T]) -> T:
+    try:
+        with psycopg.connect(settings.database_url, autocommit=True, connect_timeout=5) as conn:
+            return work(conn)
+    except psycopg.OperationalError as error:
+        logger.exception("chat could not reach the database")
+        raise HTTPException(status_code=503, detail=SERVICE_UNAVAILABLE) from error
+
+
+def start_question(body: ChatRequest, settings: SettingsDep) -> Run:
+    """Checked before the stream starts, so that a wrong token gets a plain HTTP error."""
+    if body.session_token is None:
+        return Run(body.question, {}, None, None)
+
+    def open_conversation(conn: psycopg.Connection) -> sessions.Conversation:
+        conversation = sessions.find_conversation(conn, body.session_token)
+        if conversation is None:
+            raise HTTPException(status_code=401, detail=SESSION_EXPIRED)
+        sessions.drop_open_choices(conn, conversation.session_hash)
+        return conversation
+
+    conversation = with_database(settings, open_conversation)
+    return Run(body.question, conversation.products, conversation.last_question, conversation.session_hash)
+
+
+def start_choice(body: ChoiceRequest, settings: SettingsDep) -> Run:
+    session_hash = sessions.hash_token(body.session_token)
+
+    def claim(conn: psycopg.Connection) -> tuple[str, dict[str, str]]:
+        try:
+            return sessions.claim_choice(conn, session_hash, body.request_id, body.parent_asin)
+        except sessions.ChoiceError as error:
+            raise HTTPException(status_code=error.status_code, detail=error.message) from error
+
+    question, product = with_database(settings, claim)
+    return Run(question, product, None, session_hash)
+
+
+def save_outcome(settings: Settings, run: Run, request_id: str, state: AgentState) -> None:
+    """Keep what the next request of this conversation needs: the candidates to click, or the products."""
+    with psycopg.connect(settings.database_url, autocommit=True, connect_timeout=5) as conn:
+        if state["status"] == "needs_choice":
+            ids = [product["parent_asin"] for product in state["candidates"]]
+            sessions.save_choice(conn, request_id, run.session_hash, run.question, ids)
+        elif state["products"]:
+            sessions.remember(conn, run.session_hash, run.question, state["products"])
+
+
 @router.post("/chat", response_class=EventSourceResponse)
-async def chat(body: ChatRequest, settings: SettingsDep) -> AsyncIterator[ServerSentEvent]:
+async def chat(run: Annotated[Run, Depends(start_question)], settings: SettingsDep) -> AsyncIterator[ServerSentEvent]:
+    async for event in stream_run(run, settings):
+        yield event
+
+
+@router.post("/chat/choice", response_class=EventSourceResponse)
+async def choose(run: Annotated[Run, Depends(start_choice)], settings: SettingsDep) -> AsyncIterator[ServerSentEvent]:
+    async for event in stream_run(run, settings):
+        yield event
+
+
+async def stream_run(run: Run, settings: Settings) -> AsyncIterator[ServerSentEvent]:
     request_id = uuid.uuid4().hex
     started = time.perf_counter()
     yield ServerSentEvent(event="started", data={"request_id": request_id})
@@ -124,7 +208,9 @@ async def chat(body: ChatRequest, settings: SettingsDep) -> AsyncIterator[Server
     async def answer() -> AgentState:
         try:
             async with open_executor(settings) as executor:
-                return await run_agent(settings, executor, body.question, {}, steps.put_nowait)
+                return await run_agent(
+                    settings, executor, run.question, run.products, steps.put_nowait, run.earlier_question
+                )
         finally:
             steps.put_nowait(None)  # no more steps
 
@@ -140,6 +226,15 @@ async def chat(body: ChatRequest, settings: SettingsDep) -> AsyncIterator[Server
         return
     finally:
         task.cancel()  # the browser went away: stop working on an answer nobody reads
+
+    if run.session_hash is not None:
+        try:
+            await asyncio.to_thread(save_outcome, settings, run, request_id, state)
+        except Exception:
+            logger.exception("chat request_id=%s could not save the conversation", request_id)
+            if state["status"] == "needs_choice":  # candidates that cannot be clicked are no use
+                yield ServerSentEvent(event="error", data={"request_id": request_id, "message": SERVICE_UNAVAILABLE})
+                return
 
     result = build_result(request_id, settings, state)
     logger.info("chat request_id=%s status=%s model_calls=%d tool_calls=%d ms=%d", request_id, result.status,

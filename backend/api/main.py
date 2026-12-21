@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.api.ask import router as ask_router
 from backend.api.chat import router as chat_router
 from backend.api.reviews import router as reviews_router
+from backend.api.sessions import router as sessions_router
 from backend.config import Settings, get_settings
 from backend.db import database_is_reachable
 
@@ -26,6 +27,7 @@ app.add_middleware(
 app.include_router(reviews_router)
 app.include_router(ask_router)
 app.include_router(chat_router)
+app.include_router(sessions_router)
 
 @app.get("/health")
 def health() -> dict[str, str]:
