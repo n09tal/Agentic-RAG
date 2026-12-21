@@ -1,15 +1,13 @@
-"""Ask the agent two questions that need different tools, check which tools it chose and save both runs.
+"""Ask the agent two questions that need different tools, check its tool choice and answers, and save both runs.
 
     uv run python -m evals.agent_examples
 
-Uses about 5 Gemini requests and 3 embedding requests.
+Uses about 4 Gemini requests and 3 embedding requests, more if an answer has to be corrected.
 """
 
 import asyncio
 import json
 import sys
-
-from google.genai import errors
 
 from backend.agent.__main__ import ask, show
 from backend.agent.state import AgentState, ToolRecord
@@ -51,6 +49,9 @@ def run_entry(settings: Settings, products: list[str], needed: set[tuple[str, st
         "chose_the_needed_tools": needed <= done,
         "status": state["status"],
         "model_calls": state["model_calls"],
+        "problems_in_drafts": state["problems"],
+        "corrections": state["revisions"],
+        "cited_review_ids": state["cited_review_ids"],
         "tool_calls": [
             {"tool": record.tool, "arguments": record.arguments, "outcome": record.outcome, "result": summarize(record)}
             for record in state["evidence"]
@@ -68,11 +69,14 @@ def main() -> None:
         print(f"\n=== {question}")
         try:
             state = asyncio.run(ask(settings, question, products))
-        except (errors.APIError, MissingApiKeyError, ToolUnavailableError) as error:
+        except (MissingApiKeyError, ToolUnavailableError) as error:
             sys.exit(f"Stopped, nothing saved: {error}")
         show(state)
+        if state["status"] in ("failed", "timed_out"):
+            sys.exit("\nStopped, nothing saved.")
         entries.append(run_entry(settings, products, needed, state))
         print(f"\nChose the needed tools: {'yes' if entries[-1]['chose_the_needed_tools'] else 'NO'}")
+        print(f"Passed every check: {'yes' if state['status'] == 'answered' else 'NO'}")
 
     path = RESULTS_DIR / f"agent_{settings.snapshot_id}.json"
     path.write_text(json.dumps(entries, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
