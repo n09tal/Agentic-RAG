@@ -8,7 +8,6 @@ import asyncio
 import sys
 
 import psycopg
-from google.genai import errors
 
 from backend.agent.graph import run_agent
 from backend.agent.state import AgentState
@@ -32,9 +31,12 @@ async def ask(settings: Settings, question: str, parent_asins: list[str]) -> Age
 def show(state: AgentState) -> None:
     for number, record in enumerate(state["evidence"], start=1):
         print(f"{number}. {record.tool} {record.arguments} -> {record.outcome}, {record.ms} ms")
-        if record.outcome == "error":
+        if record.outcome != "ok":
             print(f"   {record.result['error']}")
-    print(f"Gemini calls: {state['model_calls']}, status: {state['status']}\n\n{state['answer']}")
+    print(f"Gemini calls: {state['model_calls']}, status: {state['status']}")
+    if state["problems"]:
+        print(f"Problems found in drafts: {', '.join(state['problems'])}; corrections: {state['revisions']}")
+    print(f"\n{state['answer']}")
     for product in state["candidates"]:
         print(f"- {product['parent_asin']}: {product['title']}")
 
@@ -48,7 +50,7 @@ def main() -> None:
     args = parser.parse_args()
     try:
         show(asyncio.run(ask(get_settings(), args.question, args.product)))
-    except (errors.APIError, MissingApiKeyError, ToolUnavailableError) as error:
+    except (MissingApiKeyError, ToolUnavailableError) as error:
         sys.exit(f"Stopped: {error}")
 
 

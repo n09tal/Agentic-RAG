@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     label_version: str = "aspects-v1/gemini-3.6-flash"
     tool_transport: Literal["local", "mcp"] = "mcp"
     tool_timeout_seconds: float = 30
+    model_timeout_seconds: float = 40
+    agent_timeout_seconds: float = 90
 
 
 @lru_cache
