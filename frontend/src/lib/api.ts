@@ -115,18 +115,57 @@ export function parseEvents(text: string): { events: ChatEvent[]; rest: string }
   return { events, rest };
 }
 
-/**
- * Ask the agent one question and call `onEvent` for each event as it arrives.
- * Resolves when the stream ends; rejects if the backend cannot be reached or the question is rejected.
- */
-export async function streamChat(question: string, onEvent: (event: ChatEvent) => void, signal?: AbortSignal) {
-  const response = await fetch(`${API_BASE_URL}/chat`, {
+/** Start a conversation for this tab. With `previousToken`, the conversation the tab had before is deleted. */
+export async function createSession(previousToken: string | null): Promise<string> {
+  const body = await request<{ session_token: string }>("/sessions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ previous_token: previousToken }),
+  });
+  return body.session_token;
+}
+
+/** Ask a question of the conversation and call `onEvent` for each event as it arrives. */
+export function streamChat(
+  sessionToken: string,
+  question: string,
+  onEvent: (event: ChatEvent) => void,
+  signal?: AbortSignal,
+) {
+  return streamEvents("/chat", { session_token: sessionToken, question }, onEvent, signal);
+}
+
+/** Answer the question that listed the candidates, for the one the user clicked. */
+export function streamChoice(
+  sessionToken: string,
+  requestId: string,
+  parentAsin: string,
+  onEvent: (event: ChatEvent) => void,
+  signal?: AbortSignal,
+) {
+  const body = { session_token: sessionToken, request_id: requestId, parent_asin: parentAsin };
+  return streamEvents("/chat/choice", body, onEvent, signal);
+}
+
+/**
+ * Resolves when the stream ends. Rejects if the backend cannot be reached or refuses the request
+ * (an ended conversation, a choice already handled or expired), with the backend's message.
+ */
+async function streamEvents(
+  path: string,
+  body: object,
+  onEvent: (event: ChatEvent) => void,
+  signal?: AbortSignal,
+) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
     signal,
   });
   if (!response.ok || !response.body) {
+    const detail = await response.json().then((json) => json?.detail).catch(() => null);
+    if (typeof detail === "string") throw new Error(detail);
     throw new Error(
       response.status === 422 ? "Please write a question of 3 to 500 characters." : `Request failed (${response.status}).`,
     );
