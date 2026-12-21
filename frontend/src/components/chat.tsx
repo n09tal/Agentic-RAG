@@ -2,43 +2,78 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { AnswerView } from "@/components/answer-view";
-import { type Phase, ProgressSteps } from "@/components/progress-steps";
-import { type ChatEvent, type ChatResult, type Product, type Progress, fetchProducts, streamChat } from "@/lib/api";
+import { TurnView } from "@/components/turn-view";
+import {
+  type ChatEvent,
+  type Product,
+  type ProductRef,
+  createSession,
+  fetchProducts,
+  streamChat,
+  streamChoice,
+} from "@/lib/api";
+import { INTERRUPTED, type Turn, loadToken, loadTurns, saveToken, saveTurns } from "@/lib/conversation";
 
 const EXAMPLES = [
   "Is the Sennheiser Momentum 4 comfortable?",
   "Do reviewers mention a tight fit on the Sony WH-1000XM5?",
   "Which has a higher complaint rate for noise cancellation, the Sony WH-1000XM5 or the Sennheiser Momentum 4?",
 ];
-const INTERRUPTED = "The connection was lost before the analysis finished. Please try again.";
 const OFFLINE = "Could not reach the backend. Is it running?";
+
+type Send = (sessionToken: string, onEvent: (event: ChatEvent) => void, signal: AbortSignal) => Promise<void>;
 
 export function Chat() {
   const [products, setProducts] = useState<Product[]>([]);
   const [question, setQuestion] = useState("");
-  const [phase, setPhase] = useState<Phase | null>(null);
-  const [steps, setSteps] = useState<Progress[]>([]);
-  const [result, setResult] = useState<ChatResult | null>(null);
-  const [error, setError] = useState("");
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const running = useRef<AbortController | null>(null);
+  const session = useRef<Promise<string> | null>(null);
+  const lastId = useRef(0);
 
   useEffect(() => {
+    // Read after the first render: the server that renders the page has no sessionStorage.
+    const token = loadToken();
+    if (token) session.current = Promise.resolve(token);
+    const saved = loadTurns();
+    lastId.current = Math.max(0, ...saved.map((turn) => turn.id));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage can only be read in the browser
+    setTurns(saved);
+    setLoaded(true);
     fetchProducts()
       .then(setProducts)
       .catch(() => setProducts([]));
     return () => running.current?.abort(); // leaving the page stops the run on the backend too
   }, []);
 
-  async function ask(text: string) {
+  useEffect(() => {
+    if (loaded) saveTurns(turns);
+  }, [loaded, turns]);
+
+  function openSession(previousToken: string | null): Promise<string> {
+    const opening = createSession(previousToken).then((token) => {
+      saveToken(token);
+      return token;
+    });
+    session.current = opening;
+    opening.catch(() => {
+      if (session.current === opening) session.current = null; // the next question tries again
+    });
+    return opening;
+  }
+
+  async function run(question: string, choice: ProductRef | null, send: Send) {
     running.current?.abort();
     const controller = new AbortController();
     running.current = controller;
-    setQuestion(text);
-    setPhase("running");
-    setSteps([]);
-    setResult(null);
-    setError("");
+    const id = ++lastId.current;
+    setTurns((previous) => [
+      ...previous,
+      { id, question, choice, phase: "running", steps: [], result: null, error: "", picked: null },
+    ]);
+    const update = (change: (turn: Turn) => Partial<Turn>) =>
+      setTurns((previous) => previous.map((turn) => (turn.id === id ? { ...turn, ...change(turn) } : turn)));
 
     let started = false;
     let ended = false;
@@ -47,35 +82,56 @@ export function Chat() {
         started = true;
       } else if (event.event === "progress") {
         const step = event.data;
-        setSteps((previous) => [...previous.filter((item) => item.step !== step.step), step]);
+        update((turn) => ({ steps: [...turn.steps.filter((item) => item.step !== step.step), step] }));
       } else if (event.event === "result") {
         ended = true;
-        setResult(event.data);
-        setPhase(["answered", "partial"].includes(event.data.status) ? "complete" : "ended");
+        const result = event.data;
+        update(() => ({ result, phase: ["answered", "partial"].includes(result.status) ? "complete" : "ended" }));
       } else {
         ended = true;
-        setError(event.data.message);
-        setPhase("ended");
+        update(() => ({ error: event.data.message, phase: "ended" }));
       }
     }
 
     try {
-      await streamChat(text, handle, controller.signal);
-      if (!ended) {
-        setError(INTERRUPTED);
-        setPhase("interrupted");
-      }
+      const token = await (session.current ?? openSession(null));
+      await send(token, handle, controller.signal);
+      if (!ended) update(() => ({ error: INTERRUPTED, phase: "interrupted" }));
     } catch (err) {
-      if (controller.signal.aborted) return; // a newer question replaced this one
+      if (controller.signal.aborted) return; // the page was left or a new conversation started
       if (started) {
-        setError(INTERRUPTED);
-        setPhase("interrupted");
+        update(() => ({ error: INTERRUPTED, phase: "interrupted" }));
       } else {
         // fetch throws a TypeError when the backend cannot be reached at all
-        setError(err instanceof TypeError ? OFFLINE : err instanceof Error ? err.message : OFFLINE);
-        setPhase("ended");
+        const message = err instanceof TypeError ? OFFLINE : err instanceof Error ? err.message : OFFLINE;
+        update(() => ({ error: message, phase: "ended" }));
       }
     }
+  }
+
+  function ask(text: string) {
+    setQuestion("");
+    run(text, null, (token, onEvent, signal) => streamChat(token, text, onEvent, signal));
+  }
+
+  function choose(from: Turn, product: ProductRef) {
+    const requestId = from.result?.request_id ?? "";
+    setTurns((previous) =>
+      previous.map((turn) => (turn.id === from.id ? { ...turn, picked: product.parent_asin } : turn)),
+    );
+    run(from.question, product, (token, onEvent, signal) =>
+      streamChoice(token, requestId, product.parent_asin, onEvent, signal),
+    );
+  }
+
+  function startOver() {
+    running.current?.abort();
+    setTurns([]);
+    setQuestion("");
+    const previousToken = loadToken();
+    saveToken(null);
+    // The backend deletes the old conversation, so its buttons no longer work.
+    openSession(previousToken).catch(() => {});
   }
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -83,21 +139,31 @@ export function Chat() {
     ask(question.trim());
   }
 
+  const busy = turns.some((turn) => turn.phase === "running");
+
   return (
     <section className="flex flex-col gap-6">
+      {turns.map((turn) => (
+        <TurnView key={turn.id} turn={turn} onChoose={busy ? undefined : (product) => choose(turn, product)} />
+      ))}
+
       <form onSubmit={submit} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-sm font-medium">
-          Question
+          {turns.length === 0 ? "Question" : "Follow-up question"}
           <textarea
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
             rows={3}
             maxLength={500}
-            placeholder="Ask about comfort, battery or noise cancellation…"
+            placeholder={
+              turns.length === 0
+                ? "Ask about comfort, battery or noise cancellation…"
+                : "For example: What about noise cancellation?"
+            }
             className="rounded-md border border-zinc-300 bg-transparent p-2 font-normal dark:border-zinc-700"
           />
         </label>
-        {products.length > 0 && (
+        {products.length > 0 && turns.length === 0 && (
           <div className="text-xs text-zinc-500">
             Products in this dataset:
             <ul className="list-disc pl-5">
@@ -109,16 +175,31 @@ export function Chat() {
             </ul>
           </div>
         )}
-        <button
-          type="submit"
-          disabled={phase === "running" || question.trim().length < 3}
-          className="self-start rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
-        >
-          {phase === "running" ? "Analyzing…" : "Ask"}
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            disabled={busy || question.trim().length < 3}
+            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+          >
+            {busy ? "Analyzing…" : "Ask"}
+          </button>
+          {turns.length > 0 && (
+            <button
+              type="button"
+              onClick={startOver}
+              className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900"
+            >
+              New conversation
+            </button>
+          )}
+        </div>
+        <p className="text-xs text-zinc-500">
+          The conversation stays in this browser tab, also after a refresh. A follow-up question is about the
+          products of the previous answer unless it names another one. New conversation clears it.
+        </p>
       </form>
 
-      {phase === null && (
+      {loaded && turns.length === 0 && (
         <div className="flex flex-col gap-2 text-sm">
           <p className="text-zinc-500">Try an example:</p>
           {EXAMPLES.map((example) => (
@@ -133,10 +214,6 @@ export function Chat() {
           ))}
         </div>
       )}
-
-      {phase !== null && <ProgressSteps steps={steps} phase={phase} />}
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      {result && <AnswerView result={result} />}
     </section>
   );
 }

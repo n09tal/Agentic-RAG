@@ -9,7 +9,9 @@ links back to the original review.
 > **Status:** ask a question in the web page and watch the agent's steps as they happen: it finds the product,
 > counts complaints from review labels, finds supporting reviews, and checks its answer before showing it.
 > Each rate shows its numerator and denominator, and each citation opens the original review with the quoted
-> passage highlighted (snapshot `demo-v1`, 1,119 English reviews of two headphones). Not deployed yet.
+> passage highlighted (snapshot `demo-v1`, 1,119 English reviews of two headphones). Follow-up questions stay
+> with the same product, and an ambiguous model name is answered by clicking one of the candidates. Not
+> deployed yet.
 
 ## Tech stack
 
