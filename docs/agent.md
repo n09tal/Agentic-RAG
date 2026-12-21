@@ -2,7 +2,7 @@
 
 Gemini reads the question and the tool descriptions and decides which tools to call. The backend checks
 each call, runs it through the [tool executor](tools.md#through-mcp) and hands the result back. Gemini
-then asks for more or writes the answer. LangGraph holds the state and decides what happens next; Gemini
+then asks for more or writes an answer, which the backend checks before anyone sees it. LangGraph holds the state and decides what happens next; Gemini
 is called directly with the Google Gen AI SDK.
 
 ```mermaid
@@ -10,26 +10,57 @@ flowchart LR
     start([question]) --> decide[decide: Gemini]
     decide -- asks for tools --> run_tools[run_tools: MCP]
     run_tools -- results --> decide
-    run_tools -- ambiguous product --> ask_user[ask_user]
-    decide -- writes the answer --> done([answer])
-    ask_user --> choice([candidates to choose from])
+    run_tools -- ambiguous or unknown product --> ask_user[ask_user]
+    decide -- writes an answer --> check[check: code]
+    check -- problems found, at most 2 times --> decide
+    check -- passed --> done([answer])
+    check -- still not passed --> partial([only the verified part])
+    ask_user --> choice([candidates, or ask for another name])
 ```
 
 | File in `backend/agent/` | Purpose |
 |---|---|
 | `state.py` | what is kept during one question: confirmed products, conversation, tool results, candidates, status |
 | `prompts.py` | instructions for Gemini |
-| `nodes.py` | the three steps and the checks around each tool call |
+| `nodes.py` | the four steps, and the limits around each tool call |
+| `checks.py` | compares an answer with the tool results it was written from |
 | `graph.py` | how the steps are connected, and `run_agent` |
 
 ## Rules the code enforces
 - At most 6 tool calls per question, failed calls included. After that Gemini can only answer.
 - Only confirmed products are queried: chosen by the user, or matched by `find_products`.
-- An ambiguous name ends the run and returns the candidates. The agent does not choose for the user.
-- A call that can be corrected goes back to Gemini with the reason. If a tool cannot run at all, the run
-  stops with an error.
+- An ambiguous name ends the run and returns the candidates. The agent does not choose for the user. A name
+  that matches nothing ends the run and asks for another one.
+- A failed call goes back to Gemini with the reason and uses up one of the 6 calls.
 
-Citations and numbers in the answer are not verified by code yet.
+## How an answer is checked
+| Check | Rejected example |
+|---|---|
+| A cited review was found by `search_reviews` and is about the product the sentence names | a Sony review cited for the Sennheiser |
+| A quote of 3 or more words is in the review cited next to it, word for word | a reworded sentence in quotation marks |
+| Percentages and counts follow from the counts of `get_aspect_stats` | "4 of 5 reviewers" from a few search results |
+| A question about rates has the counts of every product it compares | a comparison based on examples only |
+
+The model gets the list of problems and may correct its answer twice. After that, sentences that still fail
+are removed. If nothing is left, the counts are shown without the model, or the run ends with
+`not_enough_evidence`.
+
+Not checked: whether a paraphrase is a fair summary of the review it cites. The last check recognizes
+English questions only.
+
+## How a run ends
+| Status | Meaning |
+|---|---|
+| `answered` | every check passed |
+| `partial` | only the verified part is shown |
+| `not_enough_evidence` | the reviews do not answer the question |
+| `needs_choice` | the user picks one of the candidates |
+| `not_found` | no such product, the user rephrases |
+| `timed_out` | stopped after `AGENT_TIMEOUT_SECONDS` (90); counts found so far are shown |
+| `failed` | Gemini or the tools were unavailable, or the daily quota is used up |
+
+One Gemini request may take 40 seconds (`MODEL_TIMEOUT_SECONDS`). Brief server errors are retried twice; a
+used-up quota is not.
 
 ## Try it
 ```bash
@@ -37,5 +68,5 @@ uv run python -m backend.agent "Do reviewers mention a tight fit?" --product B0B
 uv run python -m evals.agent_examples
 ```
 The second command asks one question that needs only a search and one that needs counts and examples,
-checks the tools Gemini chose, and saves ids and counts to `evals/results/agent_demo-v1.json`.
-A question uses 2 to 4 Gemini requests and one embedding request per search.
+checks the tools Gemini chose and the answers, and saves ids and counts to `evals/results/agent_demo-v1.json`.
+A question usually uses 2 Gemini requests, one more per correction, and one embedding request per search.

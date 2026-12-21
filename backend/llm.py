@@ -5,6 +5,10 @@ from pydantic import BaseModel, SecretStr
 from backend.config import Settings
 
 
+# Brief server errors are worth another try. 429 is not: the daily quota does not come back within seconds.
+RETRY = types.HttpRetryOptions(attempts=3, initial_delay=1, max_delay=5, http_status_codes=[408, 500, 502, 503, 504])
+
+
 class MissingApiKeyError(RuntimeError):
     pass
 
@@ -44,6 +48,7 @@ async def generate_with_tools(settings: Settings, system: str, messages: list[ty
         system_instruction=system,
         tools=[types.Tool(function_declarations=tools)],
         tool_config=types.ToolConfig(function_calling_config=types.FunctionCallingConfig(mode=mode)),
+        http_options=types.HttpOptions(timeout=round(settings.model_timeout_seconds * 1000), retry_options=RETRY),
     )
     client = gemini_client(settings)
     async with client.aio as async_client:
