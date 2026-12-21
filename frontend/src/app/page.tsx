@@ -1,5 +1,5 @@
-import { AskForm } from "@/components/ask-form";
 import { BackendStatus } from "@/components/backend-status";
+import { Chat } from "@/components/chat";
 
 export default function Home() {
   return (
@@ -7,11 +7,12 @@ export default function Home() {
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-semibold">Amazon Review Analysis Assistant</h1>
         <p className="text-zinc-600 dark:text-zinc-400">
-          Ask questions about headphones and get answers backed by real Amazon reviews.
+          Ask about headphones. An agent looks up review counts and finds supporting reviews, and every answer is
+          checked against them before it is shown.
         </p>
         <BackendStatus />
       </div>
-      <AskForm />
+      <Chat />
     </main>
   );
 }
