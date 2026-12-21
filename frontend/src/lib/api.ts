@@ -6,31 +6,6 @@ export type Product = {
   review_count: number;
 };
 
-export type ReviewHit = {
-  chunk_id: string;
-  review_id: string;
-  rating: number;
-  title: string;
-  char_start: number;
-  char_end: number;
-  chunk_text: string;
-  similarity: number;
-};
-
-export type RunInfo = {
-  model: string;
-  embedding_model: string;
-  top_k: number;
-  snapshot_id: string;
-};
-
-export type Answer = {
-  answer: string;
-  cited_review_ids: string[];
-  sources: ReviewHit[];
-  run: RunInfo;
-};
-
 export type Review = {
   review_id: string;
   parent_asin: string;
@@ -41,6 +16,67 @@ export type Review = {
   verified_purchase: boolean;
   helpful_vote: number;
 };
+
+/** One step the agent started or finished. A finished step repeats the number of its start. */
+export type Progress = {
+  step: number;
+  message: string;
+  done: boolean;
+  ok: boolean;
+};
+
+export type Status =
+  | "answered"
+  | "partial"
+  | "not_enough_evidence"
+  | "needs_choice"
+  | "not_found"
+  | "timed_out"
+  | "failed";
+
+export type ProductRef = { parent_asin: string; title: string };
+
+/** The counts behind one complaint rate. */
+export type AspectCounts = {
+  parent_asin: string;
+  aspect: string;
+  negative: number;
+  mentioned: number;
+  labeled_reviews: number;
+  total_reviews: number;
+  complaint_rate: number | null;
+  status: "ok" | "partial_coverage" | "insufficient_data";
+};
+
+/** The part of a cited review that the agent read; char_start and char_end locate it in the review. */
+export type Excerpt = {
+  review_id: string;
+  parent_asin: string;
+  rating: number;
+  title: string;
+  chunk_text: string;
+  char_start: number;
+  char_end: number;
+};
+
+export type ChatResult = {
+  request_id: string;
+  status: Status;
+  answer: string;
+  products: ProductRef[];
+  candidates: ProductRef[];
+  counts: AspectCounts[];
+  citations: Excerpt[];
+  model_calls: number;
+  tool_calls: number;
+  run: { model: string; snapshot_id: string; label_version: string };
+};
+
+export type ChatEvent =
+  | { event: "started"; data: { request_id: string } }
+  | { event: "progress"; data: Progress }
+  | { event: "result"; data: ChatResult }
+  | { event: "error"; data: { request_id: string; message: string } };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, init);
@@ -55,19 +91,55 @@ export function fetchProducts(): Promise<Product[]> {
   return request("/products");
 }
 
-export function askQuestion(question: string, parentAsin: string): Promise<Answer> {
-  return request("/ask", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question, parent_asin: parentAsin }),
-  });
-}
-
 export async function fetchReview(reviewId: string): Promise<Review | null> {
   const response = await fetch(`${API_BASE_URL}/reviews/${encodeURIComponent(reviewId)}`);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Request failed (${response.status})`);
   return response.json();
+}
+
+/** Split a server-sent event stream into events. Comment lines such as ": ping" are skipped. */
+export function parseEvents(text: string): { events: ChatEvent[]; rest: string } {
+  const blocks = text.replace(/\r\n/g, "\n").split("\n\n");
+  const rest = blocks.pop() ?? ""; // not complete yet
+  const events: ChatEvent[] = [];
+  for (const block of blocks) {
+    let name = "message";
+    const data: string[] = [];
+    for (const line of block.split("\n")) {
+      if (line.startsWith("event:")) name = line.slice(6).trim();
+      else if (line.startsWith("data:")) data.push(line.slice(5).trimStart());
+    }
+    if (data.length > 0) events.push({ event: name, data: JSON.parse(data.join("\n")) } as ChatEvent);
+  }
+  return { events, rest };
+}
+
+/**
+ * Ask the agent one question and call `onEvent` for each event as it arrives.
+ * Resolves when the stream ends; rejects if the backend cannot be reached or the question is rejected.
+ */
+export async function streamChat(question: string, onEvent: (event: ChatEvent) => void, signal?: AbortSignal) {
+  const response = await fetch(`${API_BASE_URL}/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question }),
+    signal,
+  });
+  if (!response.ok || !response.body) {
+    throw new Error(
+      response.status === 422 ? "Please write a question of 3 to 500 characters." : `Request failed (${response.status}).`,
+    );
+  }
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    const { events, rest } = parseEvents(buffer + value);
+    buffer = rest;
+    events.forEach(onEvent);
+  }
 }
 
 const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
