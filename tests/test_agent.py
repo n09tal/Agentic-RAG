@@ -2,20 +2,21 @@
 
 import asyncio
 import json
-from types import SimpleNamespace
 
 import pytest
 from google.genai import errors, types
 
 from backend.agent.graph import QUOTA_USED_UP, TIMED_OUT, run_agent
-from backend.agent.nodes import MAX_REVISIONS, MAX_TOOL_CALLS, NOT_ENOUGH_MESSAGE, PARTIAL_NOTE, UNAVAILABLE_MESSAGE
+from backend.agent.nodes import (
+    CHECKING, CORRECTING, MAX_REVISIONS, MAX_TOOL_CALLS, NOT_ENOUGH_MESSAGE, PARTIAL_NOTE, UNAVAILABLE_MESSAGE,
+)
 from backend.agent.prompts import NOT_ENOUGH
 from backend.config import Settings
 from backend.llm import MissingApiKeyError
 from backend.mcp.executor import LocalExecutor
-from backend.tools.amazon.toolbox import ToolError, ToolUnavailableError, list_tools
+from backend.tools.amazon.toolbox import ToolError, ToolUnavailableError
 from evals.agent_examples import run_entry
-from tests.conftest import REVIEW_BODY, VECTOR
+from tests.conftest import REVIEW_BODY, VECTOR, FakeTools, asks_for, says
 
 SETTINGS = Settings(_env_file=None, database_url="postgresql://unused", snapshot_id="demo-test",
                     label_version="aspects-test", embedding_model="test-model")
@@ -25,51 +26,6 @@ STATS = ("get_aspect_stats", {"parent_asin": "P1", "aspect": "comfort"})
 FOUND = {"excerpts": [{"review_id": "r_1", "parent_asin": "P1", "title": "Tight", "chunk_text": REVIEW_BODY}]}
 COUNTS = {"parent_asin": "P1", "aspect": "comfort", "negative": 2, "mixed": 0, "positive": 1, "neutral": 0,
           "mentioned": 3, "labeled_reviews": 8, "total_reviews": 8, "complaint_rate": 0.25, "status": "ok"}
-
-
-def asks_for(*calls):
-    return types.Content(role="model", parts=[
-        types.Part(function_call=types.FunctionCall(id=f"call_{number}", name=name, args=arguments))
-        for number, (name, arguments) in enumerate(calls)
-    ])
-
-
-def says(text):
-    return types.Content(role="model", parts=[types.Part(text="Let me think.", thought=True), types.Part(text=text)])
-
-
-class FakeTools:
-    """Returns the prepared result of each tool and remembers the calls."""
-
-    def __init__(self, **results):
-        self.results = results
-        self.calls = []
-
-    async def list_tools(self):
-        return list_tools()
-
-    async def call_tool(self, name, arguments):
-        self.calls.append((name, arguments))
-        result = self.results.get(name, {"ok": True})
-        if isinstance(result, Exception):
-            raise result
-        return result
-
-
-@pytest.fixture
-def gemini(monkeypatch):
-    """Put the model's messages into `script`; `requests` keeps what the agent sent each time."""
-    gemini = SimpleNamespace(script=[], requests=[])
-
-    async def fake_generate(settings, system, messages, tools, may_call_tools):
-        gemini.requests.append({"messages": list(messages), "tools": tools, "may_call_tools": may_call_tools})
-        step = gemini.script.pop(0)
-        if isinstance(step, Exception):
-            raise step
-        return await step if asyncio.iscoroutine(step) else step
-
-    monkeypatch.setattr("backend.agent.nodes.generate_with_tools", fake_generate)
-    return gemini
 
 
 def run(tools, question="Do reviewers mention a tight fit?", products=SONY, settings=SETTINGS):
@@ -180,6 +136,22 @@ def test_a_wrong_citation_is_sent_back_and_corrected(gemini):
     assert (state["status"], state["answer"]) == ("answered", "They squeeze [r_1].")
     assert (state["problems"], state["revisions"], state["cited_review_ids"]) == (["citation"], 1, ["r_1"])
     assert "r_ff is not a review that search_reviews found" in gemini.requests[2]["messages"][-1].parts[0].text
+
+
+def test_each_step_is_reported_when_it_starts_and_when_it_ends(gemini):
+    gemini.script = [asks_for(SEARCH), says("They hurt [r_ff]."), says("They squeeze [r_1].")]
+    steps = []
+
+    asyncio.run(run_agent(SETTINGS, FakeTools(search_reviews=FOUND), "Is it tight?", SONY, steps.append))
+
+    assert [(step.step, step.message, step.done, step.ok) for step in steps] == [
+        (1, "Finding supporting reviews…", False, True),
+        (1, "Finding supporting reviews…", True, True),
+        (2, CHECKING, False, True),
+        (2, CORRECTING, True, False),
+        (3, CHECKING, False, True),
+        (3, CHECKING, True, True),
+    ]
 
 
 def test_missing_counts_are_fetched_after_the_check(gemini):

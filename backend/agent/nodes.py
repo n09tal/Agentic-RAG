@@ -8,7 +8,7 @@ from google.genai import types
 
 from backend.agent.checks import check_answer, separate_citations, stats_summary
 from backend.agent.prompts import NO_TOOLS_LEFT, NOT_ENOUGH, REVISE, SYSTEM, TOOLS_LEFT
-from backend.agent.state import AgentState, ToolRecord
+from backend.agent.state import AgentState, Progress, Report, ToolRecord
 from backend.config import Settings
 from backend.llm import generate_with_tools
 from backend.mcp.executor import ToolExecutor
@@ -24,15 +24,30 @@ PARTIAL_NOTE = "Some of the answer could not be verified and was left out."
 WHICH_PRODUCT = "Which product did you mean?"
 NOT_FOUND = "No product in this dataset matches {names}. Try another name or the full model number."
 
+# What the web page shows while a step runs.
+STEP_MESSAGES = {
+    "find_products": "Finding products…",
+    "get_aspect_stats": "Checking review counts…",
+    "search_reviews": "Finding supporting reviews…",
+}
+CHECKING = "Checking the answer against the tool results…"
+CORRECTING = "Some statements were not supported. Asking for a correction…"
+
+
+def ignore(progress: Progress) -> None:
+    pass
+
 
 def requested_calls(state: AgentState) -> list[types.FunctionCall]:
     return [part.function_call for part in state["messages"][-1].parts or [] if part.function_call]
 
 
 class Nodes:
-    def __init__(self, settings: Settings, executor: ToolExecutor, tools: list[ToolInfo]):
+    def __init__(self, settings: Settings, executor: ToolExecutor, tools: list[ToolInfo], report: Report = ignore):
         self.settings = settings
         self.executor = executor
+        self.report = report
+        self.steps = 0
         # Gemini reads the same names, descriptions and argument schemas that the MCP server publishes.
         self.tools = [
             types.FunctionDeclaration(
@@ -87,8 +102,18 @@ class Nodes:
             "not_found": not_found,
         }
 
+    def start_step(self, message: str) -> int:
+        self.steps += 1
+        self.report(Progress(step=self.steps, message=message))
+        return self.steps
+
+    def finish_step(self, step: int, message: str, ok: bool) -> None:
+        self.report(Progress(step=step, message=message, done=True, ok=ok))
+
     async def run_tool(self, call: types.FunctionCall, confirmed: dict[str, str]) -> ToolRecord:
         arguments = dict(call.args or {})
+        message = STEP_MESSAGES.get(call.name, f"Running {call.name}…")
+        step = self.start_step(message)
         started = time.perf_counter()
         try:
             if "parent_asin" in arguments and arguments["parent_asin"] not in confirmed:
@@ -100,6 +125,7 @@ class Nodes:
             outcome, result = "unavailable", {"error": f"Temporary failure, not caused by the arguments. {error}"}
         ms = round((time.perf_counter() - started) * 1000)
         logger.info("agent tool=%s arguments=%s outcome=%s", call.name, arguments, outcome)
+        self.finish_step(step, message, ok=outcome == "ok")
         return ToolRecord(tool=call.name, arguments=arguments, outcome=outcome, result=result, ms=ms)
 
     def check(self, state: AgentState) -> dict:
@@ -108,13 +134,16 @@ class Nodes:
         if not state["answer"] or NOT_ENOUGH in state["answer"]:
             return self.without_evidence(evidence)
 
+        step = self.start_step(CHECKING)
         checked = check_answer(state["question"], state["answer"], state["products"], evidence)
         update = {"cited_review_ids": checked.cited_review_ids, "problems": [item.kind for item in checked.problems]}
         if not checked.problems:
+            self.finish_step(step, CHECKING, ok=True)
             return update | {"status": "answered"}
         logger.info("agent draft rejected: %s", update["problems"])
 
         if state["revisions"] < MAX_REVISIONS:
+            self.finish_step(step, CORRECTING, ok=False)
             request = REVISE.format(
                 problems="\n".join(f"- {item.message}" for item in checked.problems),
                 tools=TOOLS_LEFT if len(evidence) < MAX_TOOL_CALLS else NO_TOOLS_LEFT,
@@ -122,6 +151,7 @@ class Nodes:
             message = types.Content(role="user", parts=[types.Part(text=request)])
             return update | {"messages": [message], "revisions": state["revisions"] + 1}
 
+        self.finish_step(step, CHECKING, ok=False)
         verified = checked.verified if checked.supported else stats_summary(state["products"], evidence)
         if not verified:
             return update | self.without_evidence(evidence)

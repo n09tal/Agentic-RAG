@@ -1,6 +1,7 @@
 """What the agent remembers while it works on one question."""
 
 import operator
+from collections.abc import Callable
 from typing import Annotated, Any, Literal, TypedDict
 
 from google.genai import types
@@ -15,6 +16,18 @@ class ToolRecord(BaseModel):
     outcome: Literal["ok", "error", "unavailable"]
     result: dict[str, Any]
     ms: int
+
+
+class Progress(BaseModel):
+    """One step the agent started or finished, for the web page to show while it waits."""
+
+    step: int  # 1, 2, ... in the order the steps started; the finished step repeats its number
+    message: str  # for example "Finding products…"
+    done: bool = False
+    ok: bool = True  # whether a finished step succeeded
+
+
+Report = Callable[[Progress], None]
 
 
 Status = Literal[

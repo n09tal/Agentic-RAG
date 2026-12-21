@@ -14,9 +14,11 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from backend.agent.checks import stats_summary
-from backend.agent.nodes import MAX_REVISIONS, MAX_TOOL_CALLS, Nodes, after_check, after_decide, after_tools
+from backend.agent.nodes import (
+    MAX_REVISIONS, MAX_TOOL_CALLS, Nodes, after_check, after_decide, after_tools, ignore,
+)
 from backend.agent.prompts import NO_PRODUCTS, QUESTION
-from backend.agent.state import AgentState
+from backend.agent.state import AgentState, Report
 from backend.config import Settings
 from backend.llm import MissingApiKeyError
 from backend.mcp.executor import ToolExecutor
@@ -58,9 +60,12 @@ def stopped(state: AgentState, status: str, reason: str) -> AgentState:
     return state | {"status": status, "answer": f"{facts}\n\n{reason}".strip(), "cited_review_ids": []}
 
 
-async def run_agent(settings: Settings, executor: ToolExecutor, question: str, products: dict[str, str]) -> AgentState:
+async def run_agent(
+    settings: Settings, executor: ToolExecutor, question: str, products: dict[str, str], report: Report = ignore
+) -> AgentState:
     """Answer one question. `products` are the ones the user already chose: parent_asin -> title.
 
+    `report` is told when each tool call and each check starts and finishes.
     Always returns within settings.agent_timeout_seconds, with a status that says how the run ended.
     """
     state: AgentState = {
@@ -79,7 +84,7 @@ async def run_agent(settings: Settings, executor: ToolExecutor, question: str, p
     }
     try:
         async with asyncio.timeout(settings.agent_timeout_seconds):
-            graph = build_graph(Nodes(settings, executor, await executor.list_tools()))
+            graph = build_graph(Nodes(settings, executor, await executor.list_tools(), report))
             # The state after every step, so that an early stop keeps what was found until then.
             async for state in graph.astream(state, {"recursion_limit": MAX_STEPS}, stream_mode="values"):
                 pass

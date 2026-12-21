@@ -1,14 +1,20 @@
+import logging
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.api.ask import router as ask_router
+from backend.api.chat import router as chat_router
 from backend.api.reviews import router as reviews_router
 from backend.config import Settings, get_settings
 from backend.db import database_is_reachable
 
 FRONTEND_ORIGINS = ["http://localhost:3000"]
+
+# Uvicorn shows warnings only. Also show the backend's own info lines: request ids, tool calls, how a run ended.
+logging.basicConfig(format="%(levelname)s:     %(name)s: %(message)s")
+logging.getLogger("backend").setLevel(logging.INFO)
 
 app = FastAPI(title="Agentic-RAG API")
 app.add_middleware(
@@ -19,6 +25,7 @@ app.add_middleware(
 )
 app.include_router(reviews_router)
 app.include_router(ask_router)
+app.include_router(chat_router)
 
 @app.get("/health")
 def health() -> dict[str, str]:

@@ -62,6 +62,20 @@ English questions only.
 One Gemini request may take 40 seconds (`MODEL_TIMEOUT_SECONDS`). Brief server errors are retried twice; a
 used-up quota is not.
 
+## Over HTTP
+`POST /chat` with `{"question": "..."}` runs the agent and sends
+[server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events) while it works:
+
+| Event | When | Data |
+|---|---|---|
+| `started` | at once | `request_id`, also written to the server log |
+| `progress` | a tool call or a check starts or ends | `step`, `message` such as "Checking review counts…", `done`, `ok` |
+| `result` | last | status, answer, products, candidates, the counts behind each rate, the excerpts of the cited reviews |
+| `error` | instead of `result` | the agent could not start: no API key, or the tool server did not start |
+
+The events report what the agent actually does, not a timer. If the browser closes the connection, the run
+is cancelled. Each request starts its own MCP tool server.
+
 ## Try it
 ```bash
 uv run python -m backend.agent "Do reviewers mention a tight fit?" --product B0B95V4ZBW
@@ -70,3 +84,9 @@ uv run python -m evals.agent_examples
 The second command asks one question that needs only a search and one that needs counts and examples,
 checks the tools Gemini chose and the answers, and saves ids and counts to `evals/results/agent_demo-v1.json`.
 A question usually uses 2 Gemini requests, one more per correction, and one embedding request per search.
+
+Over HTTP, with the API running (`uv run uvicorn backend.api.main:app`):
+```bash
+curl -N -X POST http://127.0.0.1:8000/chat -H "Content-Type: application/json" \
+  -d '{"question": "Is the Sennheiser Momentum 4 comfortable?"}'
+```
