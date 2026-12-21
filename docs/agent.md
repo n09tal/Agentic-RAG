@@ -76,6 +76,27 @@ used-up quota is not.
 The events report what the agent actually does, not a timer. If the browser closes the connection, the run
 is cancelled. Each request starts its own MCP tool server.
 
+### Conversations and product choices
+`POST /sessions` returns a random `session_token` for one browser tab. Sent with `{"question", "session_token"}`,
+a question becomes part of that conversation:
+
+- **Follow-ups.** The agent gets the previous question and its confirmed products, so "What about noise
+  cancellation?" stays with the same headphones.
+- **Choosing a model.** When the answer is `needs_choice`, its candidates are saved for 10 minutes. A click
+  sends `{"session_token", "request_id", "parent_asin"}` to `POST /chat/choice`, which answers the original
+  question for the chosen product only, with the same events.
+
+| A click that is refused | HTTP status |
+|---|---|
+| already handled (a double click) | 409 "This choice was already handled." |
+| older than 10 minutes | 410 "This selection has expired. Please search again." |
+| another conversation, not one of the candidates, or the buttons of an earlier question | 404 |
+
+One `UPDATE` claims the choice, so of two clicks at the same time only one starts a run. Conversations and
+choices are kept in PostgreSQL ([tables](database.md#conversations)), not in memory: any backend process
+accepts the click, also after a restart. `POST /sessions` with `previous_token` starts a new conversation
+and deletes the old one with its open choices. Without a token `/chat` answers single questions.
+
 ## Try it
 ```bash
 uv run python -m backend.agent "Do reviewers mention a tight fit?" --product B0B95V4ZBW

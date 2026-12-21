@@ -166,3 +166,18 @@ every rate. `uv run python -m evals.aspect_rates` prints them for both demo prod
 - `unlabeled` and `failed` reviews are outside both denominators. Status `partial_coverage` means
   the rate covers only the labeled reviews; `insufficient_data` means no labeled review, so there is
   no rate.
+
+## Conversations
+Created by `0004_chat_sessions.sql` for the web page ([how they are used](agent.md#conversations-and-product-choices)).
+
+| Table | Grain | Used for |
+|---|---|---|
+| `chat_sessions` | one row per anonymous conversation (one browser tab) | the previous question and its products, for follow-ups |
+| `pending_clarifications` | one row per "Which product did you mean?" | accepting one click on one of its candidates |
+
+- `session_hash` is the SHA-256 of the token the page holds; the token itself is never stored.
+- A choice is valid until `expires_at`, compared with the database clock, so every backend process agrees.
+- `consumed_at` and `chosen_asin` are set together by the click that claims the choice
+  (`pending_clarifications_choice_when_consumed`). Handled choices are kept for checking; rows a day past
+  `expires_at` are deleted 100 at a time whenever new candidates are saved.
+- Deleting a conversation deletes its choices (`ON DELETE CASCADE`).
