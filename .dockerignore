@@ -1,0 +1,9 @@
+# Only what the backend image needs is sent to Docker. Everything else stays out,
+# above all .env, the raw data and the frontend.
+*
+!pyproject.toml
+!uv.lock
+!backend/
+!db/
+!ingest/
+**/__pycache__
