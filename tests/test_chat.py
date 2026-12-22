@@ -12,6 +12,7 @@ from backend.api.chat import SERVICE_UNAVAILABLE, Run, stream_run
 from backend.api.main import app
 from backend.config import Settings, get_settings
 from backend.tools.amazon.toolbox import ToolUnavailableError
+from db.migrate import migrate
 from tests.conftest import REVIEW_BODY, FakeTools, asks_for, says
 
 SETTINGS = Settings(_env_file=None, database_url="postgresql://unused")
@@ -28,8 +29,12 @@ FOUND = {"parent_asin": "P1", "snapshot_id": "demo-v1", "excerpts": [EXCERPT]}
 
 
 @pytest.fixture
-def client(monkeypatch):
-    """The API with fake tools; put their results into `client.tools.results`."""
+def client(fresh_database_url, monkeypatch):
+    """The API with fake tools; put their results into `client.tools.results`.
+
+    Every question is counted in question_log, so the API gets a migrated database.
+    """
+    migrate(fresh_database_url)
     tools = FakeTools()
 
     @asynccontextmanager
@@ -37,7 +42,8 @@ def client(monkeypatch):
         yield tools
 
     monkeypatch.setattr("backend.api.chat.open_executor", fake_executor)
-    app.dependency_overrides[get_settings] = lambda: SETTINGS
+    settings = SETTINGS.model_copy(update={"database_url": fresh_database_url})
+    app.dependency_overrides[get_settings] = lambda: settings
     client = TestClient(app)
     client.tools = tools
     yield client

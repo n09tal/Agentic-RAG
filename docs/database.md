@@ -180,7 +180,14 @@ Created by `0004_chat_sessions.sql` for the web page ([how they are used](agent.
 - `consumed_at` and `chosen_asin` are set together by the click that claims the choice
   (`pending_clarifications_choice_when_consumed`). Handled choices are kept for checking; rows a day past
   `expires_at` are deleted 100 at a time whenever new candidates are saved.
-- Deleting a conversation deletes its choices (`ON DELETE CASCADE`).
+- Deleting a conversation deletes its choices (`ON DELETE CASCADE`). Conversations older than 7 days are
+  deleted 100 at a time when a new one starts.
+
+## Question log
+Created by `0006_question_log.sql` for the limits of the public page ([limits](agent.md#limits)).
+One row per question that started a run: `client_hash` (SHA-256 of the visitor's address), `asked_at`, and
+`model_calls`, which stays empty until the run reports it. Rows older than two days are deleted 100 at a
+time whenever a question is counted. Only `rag_session` writes it.
 
 ## Database accounts
 Created by `0005_runtime_roles.sql`. The running backend does not use the owner account of
@@ -189,7 +196,7 @@ Created by `0005_runtime_roles.sql`. The running backend does not use the owner 
 | Account | Setting | Used by | May |
 |---|---|---|---|
 | `rag_readonly` | `READONLY_DATABASE_URL` | the three tools (also inside the MCP tool server), `/products`, `/reviews`, `/ready` | read `products`, `reviews`, `review_chunks`, `review_aspects` |
-| `rag_session` | `SESSION_DATABASE_URL` | `/sessions`, `/chat`, `/chat/choice` | read, write and delete `chat_sessions` and `pending_clarifications`; read `parent_asin` and `title` of `products` |
+| `rag_session` | `SESSION_DATABASE_URL` | `/sessions`, `/chat`, `/chat/choice`, counting questions | read, write and delete `chat_sessions`, `pending_clarifications` and `question_log`; read `parent_asin` and `title` of `products` |
 
 - Every statement of both accounts stops after 5 s (`statement_timeout`). A tool whose query is stopped
   reports "the database query timed out". One question can run several statements, so the agent also has

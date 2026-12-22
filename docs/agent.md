@@ -97,6 +97,25 @@ choices are kept in PostgreSQL ([tables](database.md#conversations)), not in mem
 accepts the click, also after a restart. `POST /sessions` with `previous_token` starts a new conversation
 and deletes the old one with its open choices. Without a token `/chat` answers single questions.
 
+### Limits
+The page needs no account, so every question that calls Gemini (`/chat`, `/chat/choice` and the plain RAG
+`/ask`) is counted before it runs ([table](database.md#question-log)). A question over a limit gets HTTP 429
+and the page shows the message; the agent does not start.
+
+| Limit | Default setting | Message |
+|---|---|---|
+| per visitor and minute | `QUESTIONS_PER_MINUTE=3` | "Too many questions in a short time. Please wait a minute and try again." |
+| per visitor and day | `QUESTIONS_PER_DAY=10` | "You have reached today's question limit for this demo. Please try again tomorrow." |
+| model calls of all visitors a day | `MODEL_CALLS_PER_DAY=450` | "The demo has used today's model budget. Please try again tomorrow." |
+
+- A visitor is the client address; behind the HTTPS proxy it comes from `X-Forwarded-For`.
+- The day starts at midnight Pacific time, when the free Gemini quota starts again. A finished question
+  counts the model calls it made; a running one, or one stopped before it reported them, counts as 4.
+  Gemini's own limit stays the last guard.
+- A question of an ended conversation (401) and a refused click (404, 409, 410) are not counted. A click
+  over a limit stays open and can be made again.
+- Questions, session tokens and ids have length limits (500 and 100 characters).
+
 ## Try it
 ```bash
 uv run python -m backend.agent "Do reviewers mention a tight fit?" --product B0B95V4ZBW

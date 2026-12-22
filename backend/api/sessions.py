@@ -50,6 +50,15 @@ WHERE request_id IN (
 """
 
 
+# Conversations are kept for a week; older ones are removed a few at a time when a new one starts.
+DELETE_OLD_SESSIONS = """
+DELETE FROM chat_sessions
+WHERE session_hash IN (
+    SELECT session_hash FROM chat_sessions WHERE created_at < now() - interval '7 days' LIMIT 100
+)
+"""
+
+
 class ChoiceError(Exception):
     def __init__(self, status_code: int, message: str):
         super().__init__(message)
@@ -72,6 +81,7 @@ def create_session(conn: psycopg.Connection, previous_token: str | None = None) 
     """Start a new conversation. The previous one of the same tab is deleted with its open choices."""
     token = secrets.token_urlsafe(32)
     with conn.transaction():
+        conn.execute(DELETE_OLD_SESSIONS)
         if previous_token:
             conn.execute("DELETE FROM chat_sessions WHERE session_hash = %s", (hash_token(previous_token),))
         conn.execute("INSERT INTO chat_sessions (session_hash) VALUES (%s)", (hash_token(token),))

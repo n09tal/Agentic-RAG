@@ -20,13 +20,13 @@ from dataclasses import dataclass
 from typing import Annotated, Literal
 
 import psycopg
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, StringConstraints
 
 from backend.agent.graph import run_agent
 from backend.agent.state import AgentState, Progress, Status
-from backend.api import sessions
+from backend.api import limits, sessions
 from backend.api.reviews import SettingsDep
 from backend.config import Settings
 from backend.mcp.executor import open_executor
@@ -39,15 +39,18 @@ SERVICE_UNAVAILABLE = "The assistant is unavailable right now. Please try again 
 SESSION_EXPIRED = "This conversation has ended. Please start a new one."
 
 
+ShortText = Annotated[str, StringConstraints(max_length=100)]
+
+
 class ChatRequest(BaseModel):
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
-    session_token: str | None = None  # without one there are no follow-ups and no clickable candidates
+    session_token: ShortText | None = None  # without one there are no follow-ups and no clickable candidates
 
 
 class ChoiceRequest(BaseModel):
-    session_token: str
-    request_id: str  # of the answer that listed the candidates
-    parent_asin: str
+    session_token: ShortText
+    request_id: ShortText  # of the answer that listed the candidates
+    parent_asin: ShortText
 
 
 @dataclass(frozen=True)
@@ -58,6 +61,7 @@ class Run:
     products: dict[str, str]
     earlier_question: str | None
     session_hash: str | None
+    question_id: int | None = None  # its row in question_log, where the model calls are counted
 
 
 class ProductRef(BaseModel):
@@ -147,33 +151,44 @@ def with_database[T](settings: Settings, work: Callable[[psycopg.Connection], T]
         raise HTTPException(status_code=503, detail=SERVICE_UNAVAILABLE) from error
 
 
-def start_question(body: ChatRequest, settings: SettingsDep) -> Run:
-    """Checked before the stream starts, so that a wrong token gets a plain HTTP error."""
-    if body.session_token is None:
-        return Run(body.question, {}, None, None)
+def start_question(body: ChatRequest, settings: SettingsDep, request: Request) -> Run:
+    """Checked before the stream starts, so that a wrong token or a limit gets a plain HTTP error."""
 
-    def open_conversation(conn: psycopg.Connection) -> sessions.Conversation:
-        conversation = sessions.find_conversation(conn, body.session_token)
+    def begin(conn: psycopg.Connection) -> Run:
+        conversation = None
+        if body.session_token is not None:
+            conversation = sessions.find_conversation(conn, body.session_token)
+            if conversation is None:
+                raise HTTPException(status_code=401, detail=SESSION_EXPIRED)
+        try:
+            question_id = limits.admit(conn, settings, limits.client_address(request))
+        except limits.LimitError as error:
+            raise limits.refused(error) from error
         if conversation is None:
-            raise HTTPException(status_code=401, detail=SESSION_EXPIRED)
+            return Run(body.question, {}, None, None, question_id)
         sessions.drop_open_choices(conn, conversation.session_hash)
-        return conversation
+        return Run(body.question, conversation.products, conversation.last_question, conversation.session_hash,
+                   question_id)
 
-    conversation = with_database(settings, open_conversation)
-    return Run(body.question, conversation.products, conversation.last_question, conversation.session_hash)
+    return with_database(settings, begin)
 
 
-def start_choice(body: ChoiceRequest, settings: SettingsDep) -> Run:
+def start_choice(body: ChoiceRequest, settings: SettingsDep, request: Request) -> Run:
     session_hash = sessions.hash_token(body.session_token)
 
-    def claim(conn: psycopg.Connection) -> tuple[str, dict[str, str]]:
+    def claim(conn: psycopg.Connection) -> Run:
+        # One transaction: a refused click is not counted, and a click over the limit stays open.
         try:
-            return sessions.claim_choice(conn, session_hash, body.request_id, body.parent_asin)
+            with conn.transaction():
+                question_id = limits.admit(conn, settings, limits.client_address(request))
+                question, product = sessions.claim_choice(conn, session_hash, body.request_id, body.parent_asin)
+        except limits.LimitError as error:
+            raise limits.refused(error) from error
         except sessions.ChoiceError as error:
             raise HTTPException(status_code=error.status_code, detail=error.message) from error
+        return Run(question, product, None, session_hash, question_id)
 
-    question, product = with_database(settings, claim)
-    return Run(question, product, None, session_hash)
+    return with_database(settings, claim)
 
 
 def save_outcome(settings: Settings, run: Run, request_id: str, state: AgentState) -> None:
@@ -222,11 +237,15 @@ async def stream_run(run: Run, settings: Settings) -> AsyncIterator[ServerSentEv
     except Exception:
         # A missing API key or a tool server that did not start: there is no answer to show.
         logger.exception("chat request_id=%s could not run the agent", request_id)
+        if run.question_id is not None:
+            await asyncio.to_thread(limits.note_model_calls, settings, run.question_id, 0)
         yield ServerSentEvent(event="error", data={"request_id": request_id, "message": SERVICE_UNAVAILABLE})
         return
     finally:
         task.cancel()  # the browser went away: stop working on an answer nobody reads
 
+    if run.question_id is not None:
+        await asyncio.to_thread(limits.note_model_calls, settings, run.question_id, state["model_calls"])
     if run.session_hash is not None:
         try:
             await asyncio.to_thread(save_outcome, settings, run, request_id, state)

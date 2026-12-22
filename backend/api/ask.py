@@ -1,11 +1,12 @@
-"""POST /ask: the question box of the web page."""
+"""POST /ask: plain RAG, one search and one model call, without the agent (the baseline of step 07)."""
 
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from google.genai import errors
 from pydantic import BaseModel, StringConstraints
 
+from backend.api import limits
 from backend.api.reviews import ConnectionDep, SettingsDep
 from backend.llm import MissingApiKeyError
 from backend.plain_rag import Answer, answer_question
@@ -19,8 +20,15 @@ class Question(BaseModel):
 
 
 @router.post("/ask")
-def ask(body: Question, conn: ConnectionDep, settings: SettingsDep) -> Answer:
+def ask(body: Question, conn: ConnectionDep, settings: SettingsDep, request: Request) -> Answer:
+    question_id = limits.admit_request(settings, request)
     try:
-        return answer_question(conn, settings, body.question, body.parent_asin)
-    except (errors.APIError, MissingApiKeyError) as error:
+        answer = answer_question(conn, settings, body.question, body.parent_asin)
+    except MissingApiKeyError as error:
+        limits.note_model_calls(settings, question_id, 0)
         raise HTTPException(status_code=503, detail="The language model is unavailable. Try again later.") from error
+    except errors.APIError as error:
+        limits.note_model_calls(settings, question_id, 1)
+        raise HTTPException(status_code=503, detail="The language model is unavailable. Try again later.") from error
+    limits.note_model_calls(settings, question_id, 1)  # at most one; counted as one
+    return answer

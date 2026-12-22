@@ -155,11 +155,12 @@ def main() -> None:
     args = parser.parse_args()
 
     settings = get_settings()
-    version = f"{PROMPT_VERSION}/{settings.gemini_model}"
+    labeling = settings.model_copy(update={"gemini_model": settings.label_model})
+    version = f"{PROMPT_VERSION}/{settings.label_model}"
     stopped = None
     with psycopg.connect(settings.database_url, autocommit=True) as conn:
         try:
-            label_snapshot(conn, args.snapshot_id, lambda prompt: generate_json(settings, prompt, LabelBatch),
+            label_snapshot(conn, args.snapshot_id, lambda prompt: generate_json(labeling, prompt, LabelBatch),
                            version, args.limit)
         except errors.APIError as error:
             stopped = error

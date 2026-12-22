@@ -6,7 +6,7 @@ import psycopg
 import pytest
 from psycopg import errors, sql
 
-from backend.api import sessions
+from backend.api import limits, sessions
 from backend.config import Settings
 from backend.mcp import server
 from backend.mcp.client import server_process
@@ -68,6 +68,8 @@ def test_the_session_account_keeps_conversations_and_choices(conn):
         sessions.drop_open_choices(conn, session_hash)
         conversation = sessions.find_conversation(conn, token)
         sessions.create_session(conn, previous_token=token)
+        question_id = limits.admit(conn, SETTINGS, "203.0.113.7")
+        conn.execute("UPDATE question_log SET model_calls = 3 WHERE id = %s", (question_id,))
 
     assert claimed == ("Is the Sony XM tight?", {"P1": "Sony WH-1000XM5"})
     assert conversation.products == {"P1": "Sony WH-1000XM5"}

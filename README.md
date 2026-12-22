@@ -20,7 +20,7 @@ links back to the original review.
 - **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS
 - **Tooling:** uv, npm, pytest, ESLint, GitHub Actions
 - **Agent:** LangGraph for the control flow, Gemini function calling, tools over MCP (Python SDK, stdio)
-- **Models:** Gemini API via the Google Gen AI SDK: `gemini-3.6-flash` for answers, `gemini-embedding-2` for embeddings (1,536 dimensions)
+- **Models:** Gemini API via the Google Gen AI SDK: `gemini-3.5-flash-lite` for answers, `gemini-3.6-flash` for review labels, `gemini-embedding-2` for embeddings (1,536 dimensions)
 
 ## Getting started
 

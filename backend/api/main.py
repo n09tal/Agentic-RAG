@@ -8,10 +8,8 @@ from backend.api.ask import router as ask_router
 from backend.api.chat import router as chat_router
 from backend.api.reviews import router as reviews_router
 from backend.api.sessions import router as sessions_router
-from backend.config import Settings, get_settings
+from backend.config import Settings, WebSettings, get_settings
 from backend.db import database_is_reachable
-
-FRONTEND_ORIGINS = ["http://localhost:3000"]
 
 # Uvicorn shows warnings only. Also show the backend's own info lines: request ids, tool calls, how a run ended.
 logging.basicConfig(format="%(levelname)s:     %(name)s: %(message)s")
@@ -20,7 +18,7 @@ logging.getLogger("backend").setLevel(logging.INFO)
 app = FastAPI(title="Agentic-RAG API")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=FRONTEND_ORIGINS,
+    allow_origins=WebSettings().frontend_origins,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
