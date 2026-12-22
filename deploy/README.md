@@ -1,0 +1,47 @@
+# Deployment
+
+## The backend image
+[`Dockerfile`](Dockerfile) builds one image with the FastAPI app and the MCP tool server. The app starts
+the tool server as a child process for each question, so both always run the same code version.
+
+| In the image | Not in the image |
+|---|---|
+| `backend/`, `db/` (migrations), `ingest/` (shared text helpers), the locked dependencies | `.env`, raw data, tests, evaluations, the frontend |
+
+[`.dockerignore`](../.dockerignore) lists what may enter the image; everything else is left out.
+The app runs as an unprivileged user on port 8000. Docker checks `/health` every 30 s (every 2 s while
+starting) and marks the container `unhealthy` after three failures.
+
+Build from the repository root, with a version tag:
+
+```bash
+docker build -f deploy/Dockerfile -t agentic-rag-backend:<version> .
+```
+
+## Settings
+The container reads its settings from environment variables, never from `.env`. Copy
+[`backend.env.example`](backend.env.example) to `deploy/backend.env` (git-ignored) and fill in the passwords.
+
+- Inside a container, `127.0.0.1` is the container itself. On a development computer the database is
+  `host.docker.internal`; on the server it is the RDS address.
+- The running backend uses only `rag_readonly` and `rag_session`. `DATABASE_URL` is required by the
+  settings but unused, so it gets the read-only account; the owner password is never in the container.
+
+## Run it locally
+
+```bash
+docker run -d --name agentic-rag-backend -p 127.0.0.1:8000:8000 --env-file deploy/backend.env agentic-rag-backend:<version>
+docker ps          # STATUS shows (healthy) after a few seconds
+docker logs agentic-rag-backend
+docker rm -f agentic-rag-backend
+```
+
+The web page at `http://localhost:3000` works with the container as with `uvicorn`.
+
+## Migrations
+Migrations need the owner account. Its URL goes in a file of its own, `deploy/owner.env` (git-ignored,
+one line `DATABASE_URL=...`), which only the migration command reads:
+
+```bash
+docker run --rm --env-file deploy/owner.env agentic-rag-backend:<version> python -m db.migrate
+```

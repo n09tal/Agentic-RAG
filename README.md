@@ -91,7 +91,7 @@ cd frontend && npm run lint && npm run build
 | `ingest/` | Data import, chunking, embedding and aspect labeling |
 | `tests/` | Unit and integration tests |
 | `evals/` | Evaluation scripts and results |
-| `deploy/` | Deployment configuration (planned) |
+| `deploy/` | Backend Docker image and deployment notes ([deploy/README.md](deploy/README.md)) |
 
 ## Docs
 
