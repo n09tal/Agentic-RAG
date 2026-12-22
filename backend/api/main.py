@@ -39,7 +39,7 @@ def ready(
     response: Response,
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> dict[str, str]:
-    if database_is_reachable(settings.database_url):
+    if database_is_reachable(settings.reader_url):
         return {"status": "ready", "database": "ok"}
     response.status_code = 503
     return {"status": "not_ready", "database": "unreachable"}

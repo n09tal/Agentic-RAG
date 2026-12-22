@@ -22,6 +22,7 @@ def insert_review(conn, review_id="r_1", rating=5, language="en", line=1):
 def test_migrations_create_the_core_tables(fresh_database_url):
     assert migrate(fresh_database_url) == [
         "0001_extensions", "0002_core_tables", "0003_embedding_model", "0004_chat_sessions",
+        "0005_runtime_roles",
     ]
     
     with psycopg.connect(fresh_database_url) as conn:

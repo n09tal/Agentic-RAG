@@ -20,7 +20,7 @@ from mcp.types import (
     Tool,
 )
 
-from backend.config import Settings, get_settings
+from backend.config import Settings
 from backend.tools.amazon.toolbox import ToolError, ToolUnavailableError, list_tools, run_tool
 
 
@@ -49,7 +49,9 @@ async def serve(settings: Settings) -> None:
 
 def main() -> None:
     logging.basicConfig(level=logging.WARNING, format="tool server: %(levelname)s %(name)s: %(message)s")
-    asyncio.run(serve(get_settings()))
+    # Only what the client passed in the environment: reading .env would also give this process
+    # the accounts it must not have.
+    asyncio.run(serve(Settings(_env_file=None)))
 
 
 if __name__ == "__main__":

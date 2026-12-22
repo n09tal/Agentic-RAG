@@ -13,8 +13,13 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def server_process(settings: Settings) -> StdioServerParameters:
-    """The command that starts the server. A child process does not inherit our settings, so pass them on."""
-    env = {name.upper(): str(value) for name, value in settings.model_dump(exclude={"gemini_api_key"}).items()}
+    """The command that starts the server. A child process does not inherit our settings, so pass them on.
+
+    The tool server gets only the read-only database account, as its DATABASE_URL.
+    """
+    accounts = {"database_url", "readonly_database_url", "session_database_url", "gemini_api_key"}
+    env = {name.upper(): str(value) for name, value in settings.model_dump(exclude=accounts).items()}
+    env["DATABASE_URL"] = settings.reader_url
     env["GEMINI_API_KEY"] = settings.gemini_api_key.get_secret_value() if settings.gemini_api_key else ""
     return StdioServerParameters(
         command=sys.executable, args=["-m", "backend.mcp.server"], env=env, cwd=PROJECT_ROOT

@@ -11,7 +11,7 @@ client = TestClient(app)
 @pytest.fixture
 def unreachable_database():
     app.dependency_overrides[get_settings] = lambda: Settings(
-        database_url="postgresql://nobody:wrong@127.0.0.1:1/missing"
+        _env_file=None, database_url="postgresql://nobody:wrong@127.0.0.1:1/missing"
     )
     yield
     app.dependency_overrides.clear()

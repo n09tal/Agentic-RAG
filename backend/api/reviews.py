@@ -50,7 +50,7 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 
 def get_connection(settings: SettingsDep) -> Iterator[psycopg.Connection]:
-    with psycopg.connect(settings.database_url, autocommit=True) as conn:
+    with psycopg.connect(settings.reader_url, autocommit=True) as conn:
         yield conn
 
 
