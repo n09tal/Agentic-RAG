@@ -33,9 +33,10 @@ links back to the original review.
 ### 1. Start the database
 
 ```bash
-cp .env.example .env        # set your own password in both places
+cp .env.example .env        # replace the placeholder passwords (the owner's appears twice)
 docker compose up -d --wait
 uv run python -m db.migrate   # create or update the tables
+uv run python -m db.roles     # let the backend's read-only and session accounts log in
 uv run python -m ingest.import_snapshot --data-dir <your data dir> --snapshot-id demo-v1   # needs the local data, see docs/data-source.md
 uv run python -m ingest.chunk_reviews --snapshot-id demo-v1
 uv run python -m ingest.embed_chunks --snapshot-id demo-v1   # needs GEMINI_API_KEY in .env

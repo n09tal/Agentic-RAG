@@ -181,3 +181,22 @@ Created by `0004_chat_sessions.sql` for the web page ([how they are used](agent.
   (`pending_clarifications_choice_when_consumed`). Handled choices are kept for checking; rows a day past
   `expires_at` are deleted 100 at a time whenever new candidates are saved.
 - Deleting a conversation deletes its choices (`ON DELETE CASCADE`).
+
+## Database accounts
+Created by `0005_runtime_roles.sql`. The running backend does not use the owner account of
+`DATABASE_URL`; that one is for migrations, imports, labeling and evaluations.
+
+| Account | Setting | Used by | May |
+|---|---|---|---|
+| `rag_readonly` | `READONLY_DATABASE_URL` | the three tools (also inside the MCP tool server), `/products`, `/reviews`, `/ready` | read `products`, `reviews`, `review_chunks`, `review_aspects` |
+| `rag_session` | `SESSION_DATABASE_URL` | `/sessions`, `/chat`, `/chat/choice` | read, write and delete `chat_sessions` and `pending_clarifications`; read `parent_asin` and `title` of `products` |
+
+- Every statement of both accounts stops after 5 s (`statement_timeout`). A tool whose query is stopped
+  reports "the database query timed out". One question can run several statements, so the agent also has
+  its own time limit.
+- Transactions of `rag_readonly` are read-only by default, a second guard next to its grants.
+- The tool server gets only the `rag_readonly` URL; it never sees the other two accounts.
+- The migration creates the accounts without a password, so they cannot log in. `uv run python -m db.roles`
+  sets the passwords from the two URLs in `.env`. Without those URLs, the backend falls back to
+  `DATABASE_URL`.
+- `tests/test_roles.py` checks what each account may and may not do.
