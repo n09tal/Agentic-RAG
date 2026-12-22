@@ -9,6 +9,7 @@ from backend.config import Settings, get_settings
 from backend.llm import MissingApiKeyError
 from backend.plain_rag import NOT_ENOUGH_MESSAGE, Answer, RunInfo, answer_question, build_prompt
 from backend.tools.amazon.search_reviews import ReviewHit
+from db.migrate import migrate
 from evals.plain_rag_examples import run_entry
 
 SETTINGS = Settings(_env_file=None, database_url="postgresql://unused")
@@ -21,7 +22,7 @@ def hit(review_id: str, text: str = "Too tight.<br />Hurts after an hour &amp; m
 
 
 HITS = [hit("r_aa"), hit("r_bb")]
-RUN = RunInfo(model="gemini-3.6-flash", embedding_model="gemini-embedding-2", top_k=5, snapshot_id="demo-v1")
+RUN = RunInfo(model=SETTINGS.gemini_model, embedding_model="gemini-embedding-2", top_k=5, snapshot_id="demo-v1")
 
 
 @pytest.fixture
@@ -79,8 +80,11 @@ def test_model_is_not_called_when_nothing_was_found(fake_rag):
 
 
 @pytest.fixture
-def api(monkeypatch):
-    app.dependency_overrides[get_settings] = lambda: SETTINGS
+def api(fresh_database_url, monkeypatch):
+    """Questions are counted in question_log, so the endpoint needs a migrated database."""
+    migrate(fresh_database_url)
+    settings = SETTINGS.model_copy(update={"database_url": fresh_database_url})
+    app.dependency_overrides[get_settings] = lambda: settings
     app.dependency_overrides[get_connection] = lambda: None
     yield monkeypatch
     app.dependency_overrides.clear()

@@ -85,7 +85,7 @@ def ask() -> tuple[str, str]:
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     settings = get_settings()
-    version = f"{PROMPT_VERSION}/{settings.gemini_model}"
+    version = f"{PROMPT_VERSION}/{settings.label_model}"
     path = RESULTS_DIR / f"label_review_{PROMPT_VERSION}.json"
 
     with psycopg.connect(settings.database_url, autocommit=True) as conn:
