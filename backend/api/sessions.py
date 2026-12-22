@@ -144,5 +144,5 @@ class SessionResponse(BaseModel):
 
 @router.post("/sessions")
 def new_session(body: SessionRequest, settings: SettingsDep) -> SessionResponse:
-    with psycopg.connect(settings.database_url, autocommit=True, connect_timeout=5) as conn:
+    with psycopg.connect(settings.session_url, autocommit=True, connect_timeout=5) as conn:
         return SessionResponse(session_token=create_session(conn, body.previous_token))

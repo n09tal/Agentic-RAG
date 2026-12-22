@@ -147,10 +147,13 @@ def call_tool(conn: psycopg.Connection, settings: Settings, name: str, arguments
 def run_tool(settings: Settings, name: str, arguments: dict) -> dict:
     """call_tool on its own database connection; unexpected failures are logged and raised as ToolUnavailableError."""
     try:
-        with psycopg.connect(settings.database_url, autocommit=True, connect_timeout=5) as conn:
+        with psycopg.connect(settings.reader_url, autocommit=True, connect_timeout=5) as conn:
             return call_tool(conn, settings, name, arguments)
     except ToolError:
         raise
+    except psycopg.errors.QueryCanceled as error:  # statement_timeout of the read-only account
+        logger.warning("%s query timed out", name)
+        raise ToolUnavailableError(f"{name} could not run: the database query timed out.") from error
     except Exception as error:
         logger.exception("%s failed", name)
         raise ToolUnavailableError(f"{name} could not run ({type(error).__name__}).") from error

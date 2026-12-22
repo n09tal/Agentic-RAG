@@ -70,3 +70,15 @@ def test_a_failure_the_caller_cannot_fix_is_not_a_tool_error(fresh_database_url)
         run_tool(settings, "find_products", {"query": "Sony"})
 
     assert str(raised.value) == "find_products could not run (OperationalError)."
+
+
+def test_a_slow_query_is_reported_as_timed_out(one_review_database_url, monkeypatch):
+    def slow_tool(conn, settings, name, arguments):
+        conn.execute("SET statement_timeout = '50ms'")  # the read-only account stops after 5 s
+        conn.execute("SELECT pg_sleep(1)")
+
+    monkeypatch.setattr("backend.tools.amazon.toolbox.call_tool", slow_tool)
+    settings = SETTINGS.model_copy(update={"readonly_database_url": one_review_database_url})
+
+    with pytest.raises(ToolUnavailableError, match="the database query timed out"):
+        run_tool(settings, "search_reviews", {"parent_asin": "P1", "query": "tight"})

@@ -18,7 +18,7 @@ from backend.tools.amazon.toolbox import ToolUnavailableError
 
 
 def product_titles(settings: Settings, parent_asins: list[str]) -> dict[str, str]:
-    with psycopg.connect(settings.database_url, autocommit=True) as conn:
+    with psycopg.connect(settings.reader_url, autocommit=True) as conn:
         rows = conn.execute("SELECT parent_asin, title FROM products WHERE parent_asin = ANY(%s)", (parent_asins,))
         return dict(rows.fetchall())
 

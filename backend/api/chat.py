@@ -140,7 +140,7 @@ def build_result(request_id: str, settings: Settings, state: AgentState) -> Chat
 
 def with_database[T](settings: Settings, work: Callable[[psycopg.Connection], T]) -> T:
     try:
-        with psycopg.connect(settings.database_url, autocommit=True, connect_timeout=5) as conn:
+        with psycopg.connect(settings.session_url, autocommit=True, connect_timeout=5) as conn:
             return work(conn)
     except psycopg.OperationalError as error:
         logger.exception("chat could not reach the database")
@@ -178,7 +178,7 @@ def start_choice(body: ChoiceRequest, settings: SettingsDep) -> Run:
 
 def save_outcome(settings: Settings, run: Run, request_id: str, state: AgentState) -> None:
     """Keep what the next request of this conversation needs: the candidates to click, or the products."""
-    with psycopg.connect(settings.database_url, autocommit=True, connect_timeout=5) as conn:
+    with psycopg.connect(settings.session_url, autocommit=True, connect_timeout=5) as conn:
         if state["status"] == "needs_choice":
             ids = [product["parent_asin"] for product in state["candidates"]]
             sessions.save_choice(conn, request_id, run.session_hash, run.question, ids)
