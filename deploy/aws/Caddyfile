@@ -1,0 +1,8 @@
+# HTTPS for the API (deploy/aws/README.md). Caddy gets and renews the certificate for API_DOMAIN itself,
+# and sends plain HTTP requests on to HTTPS.
+{$API_DOMAIN} {
+	reverse_proxy backend:8000 {
+		# Pass streamed answers (/chat) on at once instead of buffering them.
+		flush_interval -1
+	}
+}

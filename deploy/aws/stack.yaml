@@ -1,0 +1,154 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Agentic RAG demo on one EC2 server: PostgreSQL, the backend and an HTTPS proxy run as containers
+  (deploy/aws/README.md). Create or update it with `bash deploy/aws/server.sh create`.
+
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: The default VPC of the region; server.sh finds it.
+  ImageId:
+    Type: AWS::EC2::Image::Id
+    Description: >-
+      Amazon Linux 2023. server.sh picks the latest one when the stack is created and keeps it on updates,
+      because a new image would replace the server and its database.
+  InstanceType:
+    Type: String
+    Default: t3.small
+    Description: 2 GB of memory for the database, the backend and the proxy.
+
+Resources:
+  WebSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Agentic RAG server, HTTP and HTTPS only
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+          Description: HTTP, for the certificate check and the redirect to HTTPS
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: HTTPS
+      Tags:
+        - Key: Name
+          Value: agentic-rag
+
+  # Carries the one-time copy of the local database to the server. Files expire after a day.
+  TransferBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-after-a-day
+            Status: Enabled
+            ExpirationInDays: 1
+
+  # What the server may do: be reached through Session Manager, pull images, read its settings and the transfer.
+  ServerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly
+      Policies:
+        - PolicyName: settings-and-transfer
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/agentic-rag-*
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:DeleteObject
+                Resource: !Sub ${TransferBucket.Arn}/*
+
+  ServerProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref ServerRole
+
+  Server:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !Ref ServerProfile
+      SecurityGroupIds:
+        - !GetAtt WebSecurityGroup.GroupId
+      # Containers cannot reach the instance metadata, so they never see the server's AWS credentials.
+      MetadataOptions:
+        HttpTokens: required
+        HttpPutResponseHopLimit: 1
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs:
+            VolumeSize: 20
+            VolumeType: gp3
+            Encrypted: true
+            DeleteOnTermination: true
+      Tags:
+        - Key: Name
+          Value: agentic-rag
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euo pipefail
+          dnf install -y docker amazon-ecr-credential-helper
+          mkdir -p /usr/local/lib/docker/cli-plugins
+          curl -fsSL https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64 \
+            -o /usr/local/lib/docker/cli-plugins/docker-compose
+          chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+          # Docker pulls from this account's ECR with the server's role; no password is stored.
+          mkdir -p /root/.docker
+          echo '{"credHelpers": {"${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com": "ecr-login"}}' \
+            > /root/.docker/config.json
+          systemctl enable --now docker
+          # 2 GB of swap, in case the database and the backend need more than the memory for a moment.
+          fallocate -l 2G /swapfile
+          chmod 600 /swapfile
+          mkswap /swapfile
+          swapon /swapfile
+          echo '/swapfile none swap defaults 0 0' >> /etc/fstab
+
+  # A fixed address, so the DNS record stays right after the server is stopped and started.
+  ServerAddress:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      InstanceId: !Ref Server
+      Tags:
+        - Key: Name
+          Value: agentic-rag
+
+Outputs:
+  InstanceId:
+    Value: !Ref Server
+  PublicIp:
+    Description: Point the DNS record of the API domain here.
+    Value: !Ref ServerAddress
+  TransferBucket:
+    Value: !Ref TransferBucket
