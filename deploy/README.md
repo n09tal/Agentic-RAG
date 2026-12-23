@@ -23,7 +23,7 @@ The container reads its settings from environment variables, never from `.env`. 
 [`backend.env.example`](backend.env.example) to `deploy/backend.env` (git-ignored) and fill in the passwords.
 
 - Inside a container, `127.0.0.1` is the container itself. On a development computer the database is
-  `host.docker.internal`; on the server it is the RDS address.
+  `host.docker.internal`; on the server it is the `db` container ([aws/backend.env.example](aws/backend.env.example)).
 - The running backend uses only `rag_readonly` and `rag_session`. `DATABASE_URL` is required by the
   settings but unused, so it gets the read-only account; the owner password is never in the container.
 
@@ -45,3 +45,6 @@ one line `DATABASE_URL=...`), which only the migration command reads:
 ```bash
 docker run --rm --env-file deploy/owner.env agentic-rag-backend:<version> python -m db.migrate
 ```
+
+## On AWS
+The demo runs on one EC2 server: [aws/README.md](aws/README.md).

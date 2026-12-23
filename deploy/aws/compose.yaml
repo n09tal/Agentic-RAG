@@ -1,0 +1,51 @@
+# The demo on the server: the database, the backend and the HTTPS proxy (deploy/aws/README.md).
+# server.sh copies this file to /opt/agentic-rag on the server, next to two settings files it writes there:
+# .env (API_DOMAIN, POSTGRES_PASSWORD, BACKEND_IMAGE) for this file, and backend.env for the backend.
+name: agentic-rag
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.1-pg17  # the same image as on the development computer
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_DB: agentic_rag
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "rag", "-d", "agentic_rag"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    image: ${BACKEND_IMAGE:?}
+    restart: unless-stopped
+    env_file: backend.env
+    environment:
+      # Only Caddy can reach the backend, so the visitor address it forwards can be trusted (backend/api/limits.py).
+      FORWARDED_ALLOW_IPS: "*"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data  # the certificate; kept so it is not requested again on every restart
+      - caddy_config:/config
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

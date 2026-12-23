@@ -10,8 +10,8 @@ links back to the original review.
 > counts complaints from review labels, finds supporting reviews, and checks its answer before showing it.
 > Each rate shows its numerator and denominator, and each citation opens the original review with the quoted
 > passage highlighted (snapshot `demo-v1`, 1,119 English reviews of two headphones). Follow-up questions stay
-> with the same product, and an ambiguous model name is answered by clicking one of the candidates. Not
-> deployed yet.
+> with the same product, and an ambiguous model name is answered by clicking one of the candidates. The API
+> runs on AWS when a demo is on ([deploy/aws](deploy/aws/README.md)); the web page is not deployed yet.
 
 ## Tech stack
 
@@ -91,7 +91,7 @@ cd frontend && npm run lint && npm run build
 | `ingest/` | Data import, chunking, embedding and aspect labeling |
 | `tests/` | Unit and integration tests |
 | `evals/` | Evaluation scripts and results |
-| `deploy/` | Backend Docker image and deployment notes ([deploy/README.md](deploy/README.md)) |
+| `deploy/` | Backend Docker image ([deploy/README.md](deploy/README.md)) and the AWS server ([deploy/aws/README.md](deploy/aws/README.md)) |
 
 ## Docs
 
