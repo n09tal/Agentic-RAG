@@ -10,8 +10,10 @@ links back to the original review.
 > counts complaints from review labels, finds supporting reviews, and checks its answer before showing it.
 > Each rate shows its numerator and denominator, and each citation opens the original review with the quoted
 > passage highlighted (snapshot `demo-v1`, 1,119 English reviews of two headphones). Follow-up questions stay
-> with the same product, and an ambiguous model name is answered by clicking one of the candidates. The API
-> runs on AWS when a demo is on ([deploy/aws](deploy/aws/README.md)); the web page is not deployed yet.
+> with the same product, and an ambiguous model name is answered by clicking one of the candidates.
+>
+> **Live demo:** [agentic-rag-delta.vercel.app](https://agentic-rag-delta.vercel.app). The page is on Vercel and the API
+> on AWS ([deploy](deploy/README.md)). The server runs during scheduled demos; otherwise the page says it is offline.
 
 ## Tech stack
 

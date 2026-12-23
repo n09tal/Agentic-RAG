@@ -48,3 +48,18 @@ docker run --rm --env-file deploy/owner.env agentic-rag-backend:<version> python
 
 ## On AWS
 The demo runs on one EC2 server: [aws/README.md](aws/README.md).
+
+## The web page on Vercel
+The page is at `https://agentic-rag-delta.vercel.app`. Vercel builds it from `frontend/` on every push
+to `main`; there is nothing to run by hand.
+
+Set up once in Vercel: import the GitHub repository, set the root directory to `frontend`, and add the
+environment variable `NEXT_PUBLIC_API_BASE_URL=https://api.n09tal.me`. The page gets it when it is built,
+so a change needs a new deployment. It holds only the API address, never a key.
+
+The API answers only pages listed in `FRONTEND_ORIGINS` of `deploy/aws/backend.env`. After a change there,
+run `bash deploy/aws/server.sh deploy`. Preview deployments of other branches have other addresses, so
+they cannot call the API.
+
+While the server is stopped, the page says the demo is offline. Requests give up after 10 seconds, because
+a stopped server never answers.

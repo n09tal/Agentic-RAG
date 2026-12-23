@@ -1,7 +1,8 @@
 # The demo on AWS
 
 The API of the demo runs on one EC2 server at `https://api.n09tal.me`. It is meant to be on only for
-interviews and demos: start it before, stop it after.
+interviews and demos: start it before, stop it after. The web page is on Vercel
+([../README.md](../README.md#the-web-page-on-vercel)); while the server is stopped it says the demo is offline.
 
 | On the server (Docker Compose) | Elsewhere in AWS |
 |---|---|
@@ -95,7 +96,7 @@ in `backend.env` or `server.env` take effect with the next `deploy` too.
 1. Add the A record of the new host name, as in step 4.
 2. Change `API_DOMAIN` in `deploy/aws/server.env`.
 3. `bash deploy/aws/server.sh deploy`. Caddy gets a certificate for the new name.
-4. The web page has to use the new address too.
+4. Change `NEXT_PUBLIC_API_BASE_URL` of the Vercel project and deploy the page again.
 
 ## Image scans
 ECR scans each image when it is pushed (basic scanning, all repositories). The image `c186d2a` has two

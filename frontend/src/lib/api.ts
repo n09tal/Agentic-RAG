@@ -1,5 +1,21 @@
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
 
+/** Shown when the backend does not answer. The public demo server is stopped between demos. */
+export const OFFLINE_MESSAGE =
+  "The demo server is offline right now. It runs during scheduled demos; please try again later.";
+
+/**
+ * How long a short request may wait. A stopped server does not refuse the connection, it just never
+ * answers, so without a limit the browser would wait a minute or more before giving up.
+ */
+const SHORT_TIMEOUT_MS = 10_000;
+
+/** True for an error that means the backend could not be reached or did not answer in time. */
+export function isOffline(err: unknown): boolean {
+  // fetch throws a TypeError when it cannot connect, and a TimeoutError when its time limit runs out
+  return err instanceof TypeError || (err instanceof DOMException && err.name === "TimeoutError");
+}
+
 export type Product = {
   parent_asin: string;
   title: string;
@@ -79,7 +95,7 @@ export type ChatEvent =
   | { event: "error"; data: { request_id: string; message: string } };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, init);
+  const response = await fetch(`${API_BASE_URL}${path}`, { signal: AbortSignal.timeout(SHORT_TIMEOUT_MS), ...init });
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     throw new Error(typeof body?.detail === "string" ? body.detail : `Request failed (${response.status})`);
@@ -92,7 +108,9 @@ export function fetchProducts(): Promise<Product[]> {
 }
 
 export async function fetchReview(reviewId: string): Promise<Review | null> {
-  const response = await fetch(`${API_BASE_URL}/reviews/${encodeURIComponent(reviewId)}`);
+  const response = await fetch(`${API_BASE_URL}/reviews/${encodeURIComponent(reviewId)}`, {
+    signal: AbortSignal.timeout(SHORT_TIMEOUT_MS),
+  });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Request failed (${response.status})`);
   return response.json();
@@ -157,12 +175,18 @@ async function streamEvents(
   onEvent: (event: ChatEvent) => void,
   signal?: AbortSignal,
 ) {
+  // The answer may take a while, but the response starts at once: the time limit ends when it does.
+  const connecting = new AbortController();
+  const timer = setTimeout(
+    () => connecting.abort(new DOMException("The backend did not answer.", "TimeoutError")),
+    SHORT_TIMEOUT_MS,
+  );
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    signal,
-  });
+    signal: signal ? AbortSignal.any([signal, connecting.signal]) : connecting.signal,
+  }).finally(() => clearTimeout(timer));
   if (!response.ok || !response.body) {
     const detail = await response.json().then((json) => json?.detail).catch(() => null);
     if (typeof detail === "string") throw new Error(detail);

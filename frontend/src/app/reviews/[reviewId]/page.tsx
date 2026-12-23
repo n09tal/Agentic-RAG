@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { fetchReview, reviewText } from "@/lib/api";
+import { OFFLINE_MESSAGE, type Review, fetchReview, isOffline, reviewText } from "@/lib/api";
 
 type Highlight = { start: number; end: number } | null;
 
@@ -13,7 +13,13 @@ function readHighlight(searchParams: Record<string, string | string[] | undefine
 
 async function ReviewContent({ params, searchParams }: PageProps<"/reviews/[reviewId]">) {
   const { reviewId } = await params;
-  const review = await fetchReview(reviewId);
+  let review: Review | null;
+  try {
+    review = await fetchReview(reviewId);
+  } catch (err) {
+    if (isOffline(err)) return <p>{OFFLINE_MESSAGE}</p>;
+    throw err;
+  }
   if (!review) {
     return <p>Review not found.</p>;
   }

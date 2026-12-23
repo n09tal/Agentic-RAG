@@ -5,10 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { TurnView } from "@/components/turn-view";
 import {
   type ChatEvent,
+  OFFLINE_MESSAGE,
   type Product,
   type ProductRef,
   createSession,
   fetchProducts,
+  isOffline,
   streamChat,
   streamChoice,
 } from "@/lib/api";
@@ -19,7 +21,6 @@ const EXAMPLES = [
   "Do reviewers mention a tight fit on the Sony WH-1000XM5?",
   "Which has a higher complaint rate for noise cancellation, the Sony WH-1000XM5 or the Sennheiser Momentum 4?",
 ];
-const OFFLINE = "Could not reach the backend. Is it running?";
 
 type Send = (sessionToken: string, onEvent: (event: ChatEvent) => void, signal: AbortSignal) => Promise<void>;
 
@@ -102,8 +103,7 @@ export function Chat() {
       if (started) {
         update(() => ({ error: INTERRUPTED, phase: "interrupted" }));
       } else {
-        // fetch throws a TypeError when the backend cannot be reached at all
-        const message = err instanceof TypeError ? OFFLINE : err instanceof Error ? err.message : OFFLINE;
+        const message = isOffline(err) || !(err instanceof Error) ? OFFLINE_MESSAGE : err.message;
         update(() => ({ error: message, phase: "ended" }));
       }
     }
