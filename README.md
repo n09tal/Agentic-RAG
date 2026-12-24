@@ -92,7 +92,7 @@ cd frontend && npm run lint && npm run build
 | `db/` | Database migrations |
 | `ingest/` | Data import, chunking, embedding and aspect labeling |
 | `tests/` | Unit and integration tests |
-| `evals/` | Evaluation scripts and results |
+| `evals/` | Evaluation scripts, questions with gold answers, and results ([docs/evaluation.md](docs/evaluation.md)) |
 | `deploy/` | Backend Docker image ([deploy/README.md](deploy/README.md)) and the AWS server ([deploy/aws/README.md](deploy/aws/README.md)) |
 
 ## Docs
@@ -101,3 +101,4 @@ cd frontend && npm run lint && npm run build
 - [Database schema](docs/database.md)
 - [Agent tools](docs/tools.md)
 - [Agent](docs/agent.md)
+- [Evaluation: questions, gold answers and scoring](docs/evaluation.md)
