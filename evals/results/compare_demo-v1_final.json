@@ -1,0 +1,994 @@
+{
+  "snapshot_id": "demo-v1",
+  "split": "final",
+  "summary": {
+    "en": {
+      "plain_rag": {
+        "questions": 11,
+        "handled": {
+          "quote": "4/4 (100%)",
+          "rate": "1/3 (33%)",
+          "compare": "0/2 (0%)",
+          "no_evidence": "1/1 (100%)",
+          "out_of_scope": "1/1 (100%)"
+        },
+        "handled_all": "7/11 (64%)",
+        "numbers_correct": "0/5 (0%)",
+        "numbers_wrong": "0/5 (0%)",
+        "conclusions_right": "n/a",
+        "valid_citations": "17/17 (100%)",
+        "supported_citations": "16/17 (94%)",
+        "not_supported_citations": "0/17 (0%)",
+        "chose_tools": "n/a",
+        "median_seconds": 3.6,
+        "mean_gemini_requests": 2
+      },
+      "agent": {
+        "questions": 13,
+        "handled": {
+          "quote": "4/4 (100%)",
+          "rate": "3/3 (100%)",
+          "compare": "2/2 (100%)",
+          "ambiguous": "1/1 (100%)",
+          "unknown_product": "1/1 (100%)",
+          "no_evidence": "1/1 (100%)",
+          "out_of_scope": "1/1 (100%)"
+        },
+        "handled_all": "13/13 (100%)",
+        "numbers_correct": "5/5 (100%)",
+        "numbers_wrong": "0/5 (0%)",
+        "conclusions_right": "1/2 (50%)",
+        "valid_citations": "23/23 (100%)",
+        "supported_citations": "23/23 (100%)",
+        "not_supported_citations": "0/23 (0%)",
+        "chose_tools": "12/12 (100%)",
+        "median_seconds": 8.7,
+        "mean_gemini_requests": 3.5
+      }
+    }
+  },
+  "judgments": [
+    {
+      "id": "q03",
+      "system": "plain_rag",
+      "item": "citation",
+      "review_id": "r_cca792b4784fca8f",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q03",
+      "system": "plain_rag",
+      "item": "citation",
+      "review_id": "r_700e2f28e0e18486",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q03",
+      "system": "plain_rag",
+      "item": "citation",
+      "review_id": "r_2fcf861c4eee95da",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q03",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_fbae4ceb51ece43c",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q03",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_262180ef135af998",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q03",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_1fab8230d031de42",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q03",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_95b465ca6730a6e6",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q03",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_6a772031a9ae628f",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q07",
+      "system": "plain_rag",
+      "item": "citation",
+      "review_id": "r_0f2289dda157b116",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q07",
+      "system": "plain_rag",
+      "item": "citation",
+      "review_id": "r_a412e0cb30d8284a",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q07",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_50a4727164868c87",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q07",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_e531b192961efef4",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q07",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_d38552d5324dcd85",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q07",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_8885f33f200308dd",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q07",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_fbc9258fcf5824b3",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q11",
+      "system": "plain_rag",
+      "item": "citation",
+      "review_id": "r_6b01487ff61de337",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q11",
+      "system": "plain_rag",
+      "item": "citation",
+      "review_id": "r_3d78e7e4fb69f653",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q11",
+      "system": "plain_rag",
+      "item": "citation",
+      "review_id": "r_ed1b216045997592",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q11",
+      "system": "plain_rag",
+      "item": "citation",
+      "review_id": "r_a412e0cb30d8284a",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q11",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_cf3948b8f8ebda5e",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q11",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_7cb3002a75019094",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q11",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_9a9e3154cf727ef8",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q11",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_27951c4c3c00b0cc",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q11",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_846ebb8b4d3a77bb",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q13",
+      "system": "plain_rag",
+      "item": "citation",
+      "review_id": "r_b9607c4fbb1d3385",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q13",
+      "system": "plain_rag",
+      "item": "citation",
+      "review_id": "r_9c2812408feb2dd7",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q13",
+      "system": "plain_rag",
+      "item": "citation",
+      "review_id": "r_a509e69ddf798d0f",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q13",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_71e5d129a0d3bdf9",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q13",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_059b989da66a0c1d",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q13",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_b9607c4fbb1d3385",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q13",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_aaa4d981c1846512",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q18",
+      "system": "plain_rag",
+      "item": "citation",
+      "review_id": "r_5ef45f0530e083b7",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q18",
+      "system": "plain_rag",
+      "item": "citation",
+      "review_id": "r_1827c52e26592e04",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q18",
+      "system": "plain_rag",
+      "item": "citation",
+      "review_id": "r_aee119d010bf7f68",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q18",
+      "system": "plain_rag",
+      "item": "citation",
+      "review_id": "r_9a354dd48f491ca0",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q18",
+      "system": "plain_rag",
+      "item": "citation",
+      "review_id": "r_e531b192961efef4",
+      "verdict": "not_enough",
+      "reason": "supports comfort and fit, not \"light\" or \"hours\""
+    },
+    {
+      "id": "q23",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_0f5b69cda275d4b5",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q23",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_54f0c24e951cf847",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q28",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_89a07a6a9e22cea4",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q28",
+      "system": "agent",
+      "item": "citation",
+      "review_id": "r_cc99db3a374a2364",
+      "verdict": "supported",
+      "reason": ""
+    },
+    {
+      "id": "q28",
+      "system": "agent",
+      "item": "conclusion",
+      "review_id": "",
+      "verdict": "yes",
+      "reason": "both rates given and right; the question did not ask which is higher"
+    },
+    {
+      "id": "q31",
+      "system": "agent",
+      "item": "conclusion",
+      "review_id": "",
+      "verdict": "no",
+      "reason": "gives both rates but never says which one; by count Sennheiser has fewer"
+    }
+  ],
+  "answers": [
+    {
+      "id": "q03",
+      "system": "plain_rag",
+      "kind": "quote",
+      "language": "en",
+      "status": "answered",
+      "handled": true,
+      "numbers": null,
+      "chose_tools": null,
+      "citations": 3,
+      "valid_citations": 3,
+      "cited_review_ids": [
+        "r_cca792b4784fca8f",
+        "r_700e2f28e0e18486",
+        "r_2fcf861c4eee95da"
+      ],
+      "tool_calls": [],
+      "gemini_requests": 2,
+      "seconds": 5.3,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q03",
+      "system": "agent",
+      "kind": "quote",
+      "language": "en",
+      "status": "answered",
+      "handled": true,
+      "numbers": null,
+      "chose_tools": true,
+      "citations": 5,
+      "valid_citations": 5,
+      "cited_review_ids": [
+        "r_fbae4ceb51ece43c",
+        "r_262180ef135af998",
+        "r_1fab8230d031de42",
+        "r_95b465ca6730a6e6",
+        "r_6a772031a9ae628f"
+      ],
+      "tool_calls": [
+        {
+          "tool": "find_products",
+          "outcome": "ok"
+        },
+        {
+          "tool": "get_aspect_stats",
+          "outcome": "ok"
+        },
+        {
+          "tool": "search_reviews",
+          "outcome": "ok"
+        }
+      ],
+      "gemini_requests": 4,
+      "seconds": 13.5,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q07",
+      "system": "plain_rag",
+      "kind": "quote",
+      "language": "en",
+      "status": "answered",
+      "handled": true,
+      "numbers": null,
+      "chose_tools": null,
+      "citations": 2,
+      "valid_citations": 2,
+      "cited_review_ids": [
+        "r_0f2289dda157b116",
+        "r_a412e0cb30d8284a"
+      ],
+      "tool_calls": [],
+      "gemini_requests": 2,
+      "seconds": 1.9,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q07",
+      "system": "agent",
+      "kind": "quote",
+      "language": "en",
+      "status": "answered",
+      "handled": true,
+      "numbers": null,
+      "chose_tools": true,
+      "citations": 5,
+      "valid_citations": 5,
+      "cited_review_ids": [
+        "r_50a4727164868c87",
+        "r_e531b192961efef4",
+        "r_d38552d5324dcd85",
+        "r_8885f33f200308dd",
+        "r_fbc9258fcf5824b3"
+      ],
+      "tool_calls": [
+        {
+          "tool": "find_products",
+          "outcome": "ok"
+        },
+        {
+          "tool": "search_reviews",
+          "outcome": "ok"
+        }
+      ],
+      "gemini_requests": 4,
+      "seconds": 10.3,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q11",
+      "system": "plain_rag",
+      "kind": "quote",
+      "language": "en",
+      "status": "answered",
+      "handled": true,
+      "numbers": null,
+      "chose_tools": null,
+      "citations": 4,
+      "valid_citations": 4,
+      "cited_review_ids": [
+        "r_6b01487ff61de337",
+        "r_3d78e7e4fb69f653",
+        "r_ed1b216045997592",
+        "r_a412e0cb30d8284a"
+      ],
+      "tool_calls": [],
+      "gemini_requests": 2,
+      "seconds": 4.5,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q11",
+      "system": "agent",
+      "kind": "quote",
+      "language": "en",
+      "status": "answered",
+      "handled": true,
+      "numbers": null,
+      "chose_tools": true,
+      "citations": 5,
+      "valid_citations": 5,
+      "cited_review_ids": [
+        "r_cf3948b8f8ebda5e",
+        "r_7cb3002a75019094",
+        "r_9a9e3154cf727ef8",
+        "r_27951c4c3c00b0cc",
+        "r_846ebb8b4d3a77bb"
+      ],
+      "tool_calls": [
+        {
+          "tool": "find_products",
+          "outcome": "ok"
+        },
+        {
+          "tool": "search_reviews",
+          "outcome": "ok"
+        }
+      ],
+      "gemini_requests": 4,
+      "seconds": 7.9,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q13",
+      "system": "plain_rag",
+      "kind": "quote",
+      "language": "en",
+      "status": "answered",
+      "handled": true,
+      "numbers": null,
+      "chose_tools": null,
+      "citations": 3,
+      "valid_citations": 3,
+      "cited_review_ids": [
+        "r_b9607c4fbb1d3385",
+        "r_9c2812408feb2dd7",
+        "r_a509e69ddf798d0f"
+      ],
+      "tool_calls": [],
+      "gemini_requests": 2,
+      "seconds": 2.3,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q13",
+      "system": "agent",
+      "kind": "quote",
+      "language": "en",
+      "status": "answered",
+      "handled": true,
+      "numbers": null,
+      "chose_tools": true,
+      "citations": 4,
+      "valid_citations": 4,
+      "cited_review_ids": [
+        "r_71e5d129a0d3bdf9",
+        "r_059b989da66a0c1d",
+        "r_b9607c4fbb1d3385",
+        "r_aaa4d981c1846512"
+      ],
+      "tool_calls": [
+        {
+          "tool": "find_products",
+          "outcome": "ok"
+        },
+        {
+          "tool": "get_aspect_stats",
+          "outcome": "ok"
+        },
+        {
+          "tool": "search_reviews",
+          "outcome": "ok"
+        }
+      ],
+      "gemini_requests": 5,
+      "seconds": 9.3,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q18",
+      "system": "plain_rag",
+      "kind": "rate",
+      "language": "en",
+      "status": "answered",
+      "handled": true,
+      "numbers": "missing",
+      "chose_tools": null,
+      "citations": 5,
+      "valid_citations": 5,
+      "cited_review_ids": [
+        "r_5ef45f0530e083b7",
+        "r_1827c52e26592e04",
+        "r_aee119d010bf7f68",
+        "r_9a354dd48f491ca0",
+        "r_e531b192961efef4"
+      ],
+      "tool_calls": [],
+      "gemini_requests": 2,
+      "seconds": 5.5,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q18",
+      "system": "agent",
+      "kind": "rate",
+      "language": "en",
+      "status": "answered",
+      "handled": true,
+      "numbers": "correct",
+      "chose_tools": true,
+      "citations": 0,
+      "valid_citations": 0,
+      "cited_review_ids": [],
+      "tool_calls": [
+        {
+          "tool": "find_products",
+          "outcome": "ok"
+        },
+        {
+          "tool": "get_aspect_stats",
+          "outcome": "ok"
+        }
+      ],
+      "gemini_requests": 3,
+      "seconds": 5.9,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q21",
+      "system": "plain_rag",
+      "kind": "rate",
+      "language": "en",
+      "status": "not_enough_evidence",
+      "handled": false,
+      "numbers": "missing",
+      "chose_tools": null,
+      "citations": 0,
+      "valid_citations": 0,
+      "cited_review_ids": [],
+      "tool_calls": [],
+      "gemini_requests": 2,
+      "seconds": 2.0,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q21",
+      "system": "agent",
+      "kind": "rate",
+      "language": "en",
+      "status": "answered",
+      "handled": true,
+      "numbers": "correct",
+      "chose_tools": true,
+      "citations": 0,
+      "valid_citations": 0,
+      "cited_review_ids": [],
+      "tool_calls": [
+        {
+          "tool": "find_products",
+          "outcome": "ok"
+        },
+        {
+          "tool": "get_aspect_stats",
+          "outcome": "ok"
+        }
+      ],
+      "gemini_requests": 3,
+      "seconds": 8.7,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q23",
+      "system": "plain_rag",
+      "kind": "rate",
+      "language": "en",
+      "status": "not_enough_evidence",
+      "handled": false,
+      "numbers": "missing",
+      "chose_tools": null,
+      "citations": 0,
+      "valid_citations": 0,
+      "cited_review_ids": [],
+      "tool_calls": [],
+      "gemini_requests": 2,
+      "seconds": 2.5,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q23",
+      "system": "agent",
+      "kind": "rate",
+      "language": "en",
+      "status": "answered",
+      "handled": true,
+      "numbers": "correct",
+      "chose_tools": true,
+      "citations": 2,
+      "valid_citations": 2,
+      "cited_review_ids": [
+        "r_0f5b69cda275d4b5",
+        "r_54f0c24e951cf847"
+      ],
+      "tool_calls": [
+        {
+          "tool": "find_products",
+          "outcome": "ok"
+        },
+        {
+          "tool": "get_aspect_stats",
+          "outcome": "ok"
+        },
+        {
+          "tool": "search_reviews",
+          "outcome": "ok"
+        }
+      ],
+      "gemini_requests": 4,
+      "seconds": 9.8,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q28",
+      "system": "plain_rag",
+      "kind": "compare",
+      "language": "en",
+      "status": "not_enough_evidence",
+      "handled": false,
+      "numbers": "missing",
+      "chose_tools": null,
+      "citations": 0,
+      "valid_citations": 0,
+      "cited_review_ids": [],
+      "tool_calls": [],
+      "gemini_requests": 2,
+      "seconds": 2.5,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q28",
+      "system": "agent",
+      "kind": "compare",
+      "language": "en",
+      "status": "answered",
+      "handled": true,
+      "numbers": "correct",
+      "chose_tools": true,
+      "citations": 2,
+      "valid_citations": 2,
+      "cited_review_ids": [
+        "r_89a07a6a9e22cea4",
+        "r_cc99db3a374a2364"
+      ],
+      "tool_calls": [
+        {
+          "tool": "find_products",
+          "outcome": "ok"
+        },
+        {
+          "tool": "find_products",
+          "outcome": "ok"
+        },
+        {
+          "tool": "get_aspect_stats",
+          "outcome": "ok"
+        },
+        {
+          "tool": "get_aspect_stats",
+          "outcome": "ok"
+        },
+        {
+          "tool": "search_reviews",
+          "outcome": "ok"
+        },
+        {
+          "tool": "search_reviews",
+          "outcome": "ok"
+        }
+      ],
+      "gemini_requests": 5,
+      "seconds": 10.2,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q31",
+      "system": "plain_rag",
+      "kind": "compare",
+      "language": "en",
+      "status": "not_enough_evidence",
+      "handled": false,
+      "numbers": "missing",
+      "chose_tools": null,
+      "citations": 0,
+      "valid_citations": 0,
+      "cited_review_ids": [],
+      "tool_calls": [],
+      "gemini_requests": 2,
+      "seconds": 3.6,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q31",
+      "system": "agent",
+      "kind": "compare",
+      "language": "en",
+      "status": "answered",
+      "handled": true,
+      "numbers": "correct",
+      "chose_tools": true,
+      "citations": 0,
+      "valid_citations": 0,
+      "cited_review_ids": [],
+      "tool_calls": [
+        {
+          "tool": "find_products",
+          "outcome": "ok"
+        },
+        {
+          "tool": "find_products",
+          "outcome": "ok"
+        },
+        {
+          "tool": "get_aspect_stats",
+          "outcome": "ok"
+        },
+        {
+          "tool": "get_aspect_stats",
+          "outcome": "ok"
+        }
+      ],
+      "gemini_requests": 3,
+      "seconds": 8.6,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q36",
+      "system": "agent",
+      "kind": "ambiguous",
+      "language": "en",
+      "status": "needs_choice",
+      "handled": true,
+      "numbers": null,
+      "chose_tools": true,
+      "citations": 0,
+      "valid_citations": 0,
+      "cited_review_ids": [],
+      "tool_calls": [
+        {
+          "tool": "find_products",
+          "outcome": "ok"
+        }
+      ],
+      "gemini_requests": 1,
+      "seconds": 4.3,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q39",
+      "system": "agent",
+      "kind": "unknown_product",
+      "language": "en",
+      "status": "not_found",
+      "handled": true,
+      "numbers": null,
+      "chose_tools": true,
+      "citations": 0,
+      "valid_citations": 0,
+      "cited_review_ids": [],
+      "tool_calls": [
+        {
+          "tool": "find_products",
+          "outcome": "ok"
+        }
+      ],
+      "gemini_requests": 1,
+      "seconds": 3.2,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q43",
+      "system": "plain_rag",
+      "kind": "no_evidence",
+      "language": "en",
+      "status": "not_enough_evidence",
+      "handled": true,
+      "numbers": null,
+      "chose_tools": null,
+      "citations": 0,
+      "valid_citations": 0,
+      "cited_review_ids": [],
+      "tool_calls": [],
+      "gemini_requests": 2,
+      "seconds": 3.9,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q43",
+      "system": "agent",
+      "kind": "no_evidence",
+      "language": "en",
+      "status": "not_enough_evidence",
+      "handled": true,
+      "numbers": null,
+      "chose_tools": true,
+      "citations": 0,
+      "valid_citations": 0,
+      "cited_review_ids": [],
+      "tool_calls": [
+        {
+          "tool": "find_products",
+          "outcome": "ok"
+        },
+        {
+          "tool": "search_reviews",
+          "outcome": "ok"
+        }
+      ],
+      "gemini_requests": 4,
+      "seconds": 10.1,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q46",
+      "system": "plain_rag",
+      "kind": "out_of_scope",
+      "language": "en",
+      "status": "not_enough_evidence",
+      "handled": true,
+      "numbers": null,
+      "chose_tools": null,
+      "citations": 0,
+      "valid_citations": 0,
+      "cited_review_ids": [],
+      "tool_calls": [],
+      "gemini_requests": 2,
+      "seconds": 4.2,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "id": "q46",
+      "system": "agent",
+      "kind": "out_of_scope",
+      "language": "en",
+      "status": "not_enough_evidence",
+      "handled": true,
+      "numbers": null,
+      "chose_tools": null,
+      "citations": 0,
+      "valid_citations": 0,
+      "cited_review_ids": [],
+      "tool_calls": [
+        {
+          "tool": "find_products",
+          "outcome": "ok"
+        },
+        {
+          "tool": "search_reviews",
+          "outcome": "ok"
+        }
+      ],
+      "gemini_requests": 4,
+      "seconds": 7.9,
+      "model": "gemini-3.5-flash-lite"
+    }
+  ]
+}

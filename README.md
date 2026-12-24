@@ -14,6 +14,10 @@ links back to the original review.
 >
 > **Live demo:** [rag.n09tal.me](https://rag.n09tal.me). The page is on Vercel and the API
 > on AWS ([deploy](deploy/README.md)). The server runs during scheduled demos; otherwise the page says it is offline.
+>
+> **Evaluation:** on 13 held-out questions the agent handled 13/13 correctly and got 5/5 rates right; plain RAG
+> handled 7/11 and gave no rate (0/5), since it only sees five excerpts. Details and failures:
+> [docs/evaluation.md](docs/evaluation.md#results).
 
 ## Tech stack
 
