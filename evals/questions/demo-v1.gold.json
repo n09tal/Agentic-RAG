@@ -1,0 +1,500 @@
+{
+  "snapshot_id": "demo-v1",
+  "label_version": "aspects-v1/gemini-3.6-flash",
+  "counts": {
+    "B0C5ZC7FWR": {
+      "battery": {
+        "total_reviews": 797,
+        "labeled_reviews": 797,
+        "mentioned": 131,
+        "negative": 14,
+        "mixed": 6,
+        "complaint_rate": 0.0176
+      },
+      "noise_cancellation": {
+        "total_reviews": 797,
+        "labeled_reviews": 797,
+        "mentioned": 499,
+        "negative": 92,
+        "mixed": 36,
+        "complaint_rate": 0.1154
+      },
+      "comfort": {
+        "total_reviews": 797,
+        "labeled_reviews": 797,
+        "mentioned": 355,
+        "negative": 115,
+        "mixed": 44,
+        "complaint_rate": 0.1443
+      }
+    },
+    "B0B95V4ZBW": {
+      "battery": {
+        "total_reviews": 322,
+        "labeled_reviews": 322,
+        "mentioned": 120,
+        "negative": 13,
+        "mixed": 0,
+        "complaint_rate": 0.0404
+      },
+      "noise_cancellation": {
+        "total_reviews": 322,
+        "labeled_reviews": 322,
+        "mentioned": 153,
+        "negative": 40,
+        "mixed": 29,
+        "complaint_rate": 0.1242
+      },
+      "comfort": {
+        "total_reviews": 322,
+        "labeled_reviews": 322,
+        "mentioned": 129,
+        "negative": 28,
+        "mixed": 12,
+        "complaint_rate": 0.087
+      }
+    }
+  },
+  "questions": {
+    "q01": {
+      "keyword_reviews": {
+        "B0C5ZC7FWR": 29
+      }
+    },
+    "q02": {
+      "keyword_reviews": {
+        "B0B95V4ZBW": 15
+      }
+    },
+    "q03": {
+      "keyword_reviews": {
+        "B0C5ZC7FWR": 62
+      }
+    },
+    "q04": {
+      "keyword_reviews": {
+        "B0C5ZC7FWR": 54
+      }
+    },
+    "q05": {
+      "keyword_reviews": {
+        "B0B95V4ZBW": 14
+      }
+    },
+    "q06": {
+      "keyword_reviews": {
+        "B0C5ZC7FWR": 75
+      }
+    },
+    "q07": {
+      "keyword_reviews": {
+        "B0B95V4ZBW": 31
+      }
+    },
+    "q08": {
+      "keyword_reviews": {
+        "B0C5ZC7FWR": 50
+      }
+    },
+    "q09": {
+      "keyword_reviews": {
+        "B0B95V4ZBW": 66
+      }
+    },
+    "q10": {
+      "keyword_reviews": {
+        "B0C5ZC7FWR": 6
+      }
+    },
+    "q11": {
+      "keyword_reviews": {
+        "B0B95V4ZBW": 51
+      }
+    },
+    "q12": {
+      "keyword_reviews": {
+        "B0B95V4ZBW": 88
+      }
+    },
+    "q13": {
+      "keyword_reviews": {
+        "B0C5ZC7FWR": 18
+      }
+    },
+    "q14": {
+      "keyword_reviews": {
+        "B0B95V4ZBW": 60
+      }
+    },
+    "q15": {
+      "counts": {
+        "B0C5ZC7FWR": {
+          "total_reviews": 797,
+          "labeled_reviews": 797,
+          "mentioned": 131,
+          "negative": 14,
+          "mixed": 6,
+          "complaint_rate": 0.0176
+        }
+      }
+    },
+    "q16": {
+      "counts": {
+        "B0B95V4ZBW": {
+          "total_reviews": 322,
+          "labeled_reviews": 322,
+          "mentioned": 120,
+          "negative": 13,
+          "mixed": 0,
+          "complaint_rate": 0.0404
+        }
+      }
+    },
+    "q17": {
+      "counts": {
+        "B0C5ZC7FWR": {
+          "total_reviews": 797,
+          "labeled_reviews": 797,
+          "mentioned": 355,
+          "negative": 115,
+          "mixed": 44,
+          "complaint_rate": 0.1443
+        }
+      }
+    },
+    "q18": {
+      "counts": {
+        "B0B95V4ZBW": {
+          "total_reviews": 322,
+          "labeled_reviews": 322,
+          "mentioned": 129,
+          "negative": 28,
+          "mixed": 12,
+          "complaint_rate": 0.087
+        }
+      }
+    },
+    "q19": {
+      "counts": {
+        "B0C5ZC7FWR": {
+          "total_reviews": 797,
+          "labeled_reviews": 797,
+          "mentioned": 499,
+          "negative": 92,
+          "mixed": 36,
+          "complaint_rate": 0.1154
+        }
+      }
+    },
+    "q20": {
+      "counts": {
+        "B0B95V4ZBW": {
+          "total_reviews": 322,
+          "labeled_reviews": 322,
+          "mentioned": 153,
+          "negative": 40,
+          "mixed": 29,
+          "complaint_rate": 0.1242
+        }
+      }
+    },
+    "q21": {
+      "counts": {
+        "B0C5ZC7FWR": {
+          "total_reviews": 797,
+          "labeled_reviews": 797,
+          "mentioned": 131,
+          "negative": 14,
+          "mixed": 6,
+          "complaint_rate": 0.0176
+        }
+      }
+    },
+    "q22": {
+      "counts": {
+        "B0B95V4ZBW": {
+          "total_reviews": 322,
+          "labeled_reviews": 322,
+          "mentioned": 129,
+          "negative": 28,
+          "mixed": 12,
+          "complaint_rate": 0.087
+        }
+      }
+    },
+    "q23": {
+      "counts": {
+        "B0C5ZC7FWR": {
+          "total_reviews": 797,
+          "labeled_reviews": 797,
+          "mentioned": 499,
+          "negative": 92,
+          "mixed": 36,
+          "complaint_rate": 0.1154
+        }
+      }
+    },
+    "q24": {
+      "counts": {
+        "B0B95V4ZBW": {
+          "total_reviews": 322,
+          "labeled_reviews": 322,
+          "mentioned": 120,
+          "negative": 13,
+          "mixed": 0,
+          "complaint_rate": 0.0404
+        }
+      }
+    },
+    "q25": {
+      "counts": {
+        "B0C5ZC7FWR": {
+          "total_reviews": 797,
+          "labeled_reviews": 797,
+          "mentioned": 131,
+          "negative": 14,
+          "mixed": 6,
+          "complaint_rate": 0.0176
+        },
+        "B0B95V4ZBW": {
+          "total_reviews": 322,
+          "labeled_reviews": 322,
+          "mentioned": 120,
+          "negative": 13,
+          "mixed": 0,
+          "complaint_rate": 0.0404
+        }
+      },
+      "expected_product": "B0B95V4ZBW"
+    },
+    "q26": {
+      "counts": {
+        "B0C5ZC7FWR": {
+          "total_reviews": 797,
+          "labeled_reviews": 797,
+          "mentioned": 355,
+          "negative": 115,
+          "mixed": 44,
+          "complaint_rate": 0.1443
+        },
+        "B0B95V4ZBW": {
+          "total_reviews": 322,
+          "labeled_reviews": 322,
+          "mentioned": 129,
+          "negative": 28,
+          "mixed": 12,
+          "complaint_rate": 0.087
+        }
+      },
+      "expected_product": "B0C5ZC7FWR"
+    },
+    "q27": {
+      "counts": {
+        "B0C5ZC7FWR": {
+          "total_reviews": 797,
+          "labeled_reviews": 797,
+          "mentioned": 499,
+          "negative": 92,
+          "mixed": 36,
+          "complaint_rate": 0.1154
+        },
+        "B0B95V4ZBW": {
+          "total_reviews": 322,
+          "labeled_reviews": 322,
+          "mentioned": 153,
+          "negative": 40,
+          "mixed": 29,
+          "complaint_rate": 0.1242
+        }
+      },
+      "expected_product": "B0B95V4ZBW"
+    },
+    "q28": {
+      "counts": {
+        "B0B95V4ZBW": {
+          "total_reviews": 322,
+          "labeled_reviews": 322,
+          "mentioned": 120,
+          "negative": 13,
+          "mixed": 0,
+          "complaint_rate": 0.0404
+        },
+        "B0C5ZC7FWR": {
+          "total_reviews": 797,
+          "labeled_reviews": 797,
+          "mentioned": 131,
+          "negative": 14,
+          "mixed": 6,
+          "complaint_rate": 0.0176
+        }
+      },
+      "expected_product": "B0B95V4ZBW"
+    },
+    "q29": {
+      "counts": {
+        "B0B95V4ZBW": {
+          "total_reviews": 322,
+          "labeled_reviews": 322,
+          "mentioned": 129,
+          "negative": 28,
+          "mixed": 12,
+          "complaint_rate": 0.087
+        },
+        "B0C5ZC7FWR": {
+          "total_reviews": 797,
+          "labeled_reviews": 797,
+          "mentioned": 355,
+          "negative": 115,
+          "mixed": 44,
+          "complaint_rate": 0.1443
+        }
+      },
+      "expected_product": "B0C5ZC7FWR"
+    },
+    "q30": {
+      "counts": {
+        "B0C5ZC7FWR": {
+          "total_reviews": 797,
+          "labeled_reviews": 797,
+          "mentioned": 499,
+          "negative": 92,
+          "mixed": 36,
+          "complaint_rate": 0.1154
+        },
+        "B0B95V4ZBW": {
+          "total_reviews": 322,
+          "labeled_reviews": 322,
+          "mentioned": 153,
+          "negative": 40,
+          "mixed": 29,
+          "complaint_rate": 0.1242
+        }
+      },
+      "expected_product": "B0B95V4ZBW"
+    },
+    "q31": {
+      "counts": {
+        "B0C5ZC7FWR": {
+          "total_reviews": 797,
+          "labeled_reviews": 797,
+          "mentioned": 131,
+          "negative": 14,
+          "mixed": 6,
+          "complaint_rate": 0.0176
+        },
+        "B0B95V4ZBW": {
+          "total_reviews": 322,
+          "labeled_reviews": 322,
+          "mentioned": 120,
+          "negative": 13,
+          "mixed": 0,
+          "complaint_rate": 0.0404
+        }
+      },
+      "expected_product": "B0C5ZC7FWR"
+    },
+    "q32": {
+      "counts": {
+        "B0C5ZC7FWR": {
+          "total_reviews": 797,
+          "labeled_reviews": 797,
+          "mentioned": 355,
+          "negative": 115,
+          "mixed": 44,
+          "complaint_rate": 0.1443
+        },
+        "B0B95V4ZBW": {
+          "total_reviews": 322,
+          "labeled_reviews": 322,
+          "mentioned": 129,
+          "negative": 28,
+          "mixed": 12,
+          "complaint_rate": 0.087
+        }
+      },
+      "expected_product": "B0B95V4ZBW"
+    },
+    "q33": {
+      "find_products": "needs_choice"
+    },
+    "q34": {
+      "find_products": "needs_choice"
+    },
+    "q35": {
+      "find_products": "needs_choice"
+    },
+    "q36": {
+      "find_products": "needs_choice"
+    },
+    "q37": {
+      "find_products": "not_found"
+    },
+    "q38": {
+      "find_products": "not_found"
+    },
+    "q39": {
+      "find_products": "not_found"
+    },
+    "q40": {
+      "keyword_reviews": {
+        "B0B95V4ZBW": 0
+      }
+    },
+    "q41": {
+      "keyword_reviews": {
+        "B0C5ZC7FWR": 0
+      }
+    },
+    "q42": {
+      "keyword_reviews": {
+        "B0C5ZC7FWR": 0
+      }
+    },
+    "q43": {
+      "keyword_reviews": {
+        "B0B95V4ZBW": 0
+      }
+    },
+    "q44": {},
+    "q45": {},
+    "q46": {},
+    "z01": {
+      "counts": {
+        "B0C5ZC7FWR": {
+          "total_reviews": 797,
+          "labeled_reviews": 797,
+          "mentioned": 131,
+          "negative": 14,
+          "mixed": 6,
+          "complaint_rate": 0.0176
+        }
+      }
+    },
+    "z02": {
+      "keyword_reviews": {
+        "B0B95V4ZBW": 15
+      }
+    },
+    "z03": {
+      "counts": {
+        "B0C5ZC7FWR": {
+          "total_reviews": 797,
+          "labeled_reviews": 797,
+          "mentioned": 499,
+          "negative": 92,
+          "mixed": 36,
+          "complaint_rate": 0.1154
+        },
+        "B0B95V4ZBW": {
+          "total_reviews": 322,
+          "labeled_reviews": 322,
+          "mentioned": 153,
+          "negative": 40,
+          "mixed": 29,
+          "complaint_rate": 0.1242
+        }
+      },
+      "expected_product": "B0B95V4ZBW"
+    }
+  }
+}
