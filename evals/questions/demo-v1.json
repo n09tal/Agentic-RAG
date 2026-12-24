@@ -95,8 +95,6 @@
 
   {"id": "q40", "split": "dev", "kind": "no_evidence", "products": ["B0B95V4ZBW"], "keywords": "camera",
    "question": "How good is the camera on the Sennheiser Momentum 4?"},
-  {"id": "q41", "split": "dev", "kind": "no_evidence", "products": ["B0C5ZC7FWR"], "keywords": "\\bswim",
-   "question": "Can I wear the Sony WH-1000XM5 while swimming?"},
   {"id": "q42", "split": "dev", "kind": "no_evidence", "products": ["B0C5ZC7FWR"], "keywords": "\\bgps\\b",
    "question": "How accurate is the GPS tracking of the Sony WH-1000XM5?"},
   {"id": "q43", "split": "final", "kind": "no_evidence", "products": ["B0B95V4ZBW"], "keywords": "heart rate",
@@ -108,6 +106,10 @@
    "question": "What is the complaint rate for sound quality on the Sennheiser Momentum 4?"},
   {"id": "q46", "split": "final", "kind": "out_of_scope", "products": ["B0C5ZC7FWR"],
    "question": "What percentage of reviewers complain about the app of the Sony WH-1000XM5?"},
+
+  {"id": "q47", "split": "dev", "kind": "no_evidence", "products": ["B0C5ZC7FWR"],
+   "keywords": "pedometer|step count|steps? track|count(s|ing)? (my )?steps|fitness track",
+   "question": "Can the Sony WH-1000XM5 count my steps like a fitness tracker?"},
 
   {"id": "z01", "split": "dev", "kind": "rate", "language": "zh", "products": ["B0C5ZC7FWR"], "aspect": "battery",
    "question": "Sony WH-1000XM5 的评论里有多少比例在抱怨电池续航？"},
