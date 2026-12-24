@@ -4,6 +4,7 @@ import pytest
 from backend.config import Settings
 from backend.tools.amazon.aspect_stats import aspect_stats
 from db.migrate import migrate
+from evals.gold import gold_counts
 from ingest.db_writer import INSERT_ASPECT, MARK_LABELED, insert_review, upsert_product
 
 SETTINGS = Settings(_env_file=None, database_url="postgresql://unused", snapshot_id="demo-test",
@@ -112,3 +113,21 @@ def test_no_labeled_reviews_means_insufficient_data(reviews):
 def test_unknown_aspect_is_rejected(reviews):
     with pytest.raises(ValueError, match="aspect must be one of"):
         stats(reviews, "price")
+
+
+def test_the_independent_gold_query_counts_the_same(reviews):
+    reviews.add(3, [("battery", "negative"), ("comfort", "mixed")])
+    reviews.add(2, [("battery", "mixed")])
+    reviews.add(4, [("battery", "positive"), ("noise_cancellation", "negative")])
+    reviews.add(5)
+    reviews.add(2, status="unlabeled")
+    reviews.add(1, status="failed")
+    reviews.add(2, [("battery", "negative")], parent_asin="P2")
+    reviews.add(1, [("battery", "negative")], snapshot_id="speed-test")
+    reviews.add(1, [("battery", "negative")], label_version="aspects-old")
+
+    for aspect in ("battery", "noise_cancellation", "comfort"):
+        tool = stats(reviews, aspect)
+        gold = gold_counts(reviews.conn, SETTINGS, "P1", aspect)
+        fields = ("total_reviews", "labeled_reviews", "mentioned", "negative", "mixed", "complaint_rate")
+        assert {field: getattr(tool, field) for field in fields} == gold, aspect
