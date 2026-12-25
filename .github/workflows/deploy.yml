@@ -1,0 +1,44 @@
+name: Deploy
+
+# Run by the CI workflow after the tests pass on main, or by hand to put back an image that is already in ECR.
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Image tag to deploy, the short commit id of an earlier deploy (for example c186d2a)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write # lets the job ask GitHub for the token that AWS exchanges for short-lived credentials
+
+jobs:
+  deploy:
+    name: Deploy to AWS
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    # One deploy at a time; a second one waits instead of cancelling the first halfway.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    env:
+      API_DOMAIN: ${{ vars.API_DOMAIN }}
+      TAG: ${{ inputs.tag }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-session-name: github-deploy
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Build and push the image of this commit
+        if: ${{ !inputs.tag }}
+        run: bash deploy/aws/server.sh push
+
+      - name: Deploy
+        run: bash deploy/aws/server.sh release "${TAG:-$(git rev-parse --short HEAD)}"
