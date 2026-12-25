@@ -213,3 +213,13 @@ def test_candidates_that_could_not_be_saved_are_not_shown(api, gemini, monkeypat
 
     assert [name for name, _ in events] == ["started", "progress", "progress", "error"]
     assert events[-1][1]["message"] == SERVICE_UNAVAILABLE
+
+
+def test_a_new_conversation_without_the_database_is_a_503(api):
+    settings = Settings(_env_file=None, database_url="postgresql://nobody:wrong@127.0.0.1:1/missing")
+    app.dependency_overrides[get_settings] = lambda: settings
+
+    response = api.post("/sessions", json={"previous_token": None})
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": sessions.UNAVAILABLE}

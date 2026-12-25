@@ -5,22 +5,25 @@ also after a restart. The page holds a random token; the database stores only it
 """
 
 import hashlib
+import logging
 import secrets
 from dataclasses import dataclass
 
 import psycopg
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
 from backend.api.reviews import SettingsDep
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 CHOICE_MINUTES = 10
 NOT_VALID = "This choice is not valid. Please ask your question again."
 ALREADY_HANDLED = "This choice was already handled."
 EXPIRED = "This selection has expired. Please search again."
+UNAVAILABLE = "The assistant is unavailable right now. Please try again later."
 
 CLAIM = """
 UPDATE pending_clarifications AS p
@@ -154,5 +157,9 @@ class SessionResponse(BaseModel):
 
 @router.post("/sessions")
 def new_session(body: SessionRequest, settings: SettingsDep) -> SessionResponse:
-    with psycopg.connect(settings.session_url, autocommit=True, connect_timeout=5) as conn:
-        return SessionResponse(session_token=create_session(conn, body.previous_token))
+    try:
+        with psycopg.connect(settings.session_url, autocommit=True, connect_timeout=5) as conn:
+            return SessionResponse(session_token=create_session(conn, body.previous_token))
+    except psycopg.OperationalError as error:
+        logger.exception("could not start a conversation")
+        raise HTTPException(status_code=503, detail=UNAVAILABLE) from error
