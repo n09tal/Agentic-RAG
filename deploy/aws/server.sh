@@ -9,6 +9,8 @@
 #   copy-data     copy the reviews from the local database to the empty one on the server
 #   start | stop | status
 #   check         show Docker, the swap and the containers on the server
+#   github        let GitHub Actions deploy (deploy/aws/github.yaml) and print the role it uses
+#   release TAG   what GitHub Actions runs: deploy TAG, starting the server for it if it is stopped
 #   delete        delete the server, its database and the other resources of the stack
 set -euo pipefail
 export MSYS_NO_PATHCONV=1  # Git Bash must not rewrite the /opt/... paths in the commands sent to the server
@@ -30,7 +32,13 @@ native_path() { if command -v cygpath > /dev/null; then cygpath -w "$1"; else ec
 
 setting() { grep -m1 "^$1=" "$2" | cut -d= -f2-; }
 
-region() { aws configure get region || die "Set a region first: aws configure set region us-east-2"; }
+region() {
+  [ -z "${AWS_REGION:-}" ] || { echo "$AWS_REGION"; return; }
+  aws configure get region || die "Set a region first: aws configure set region us-east-2"
+}
+
+# GitHub Actions has no server.env and sets API_DOMAIN instead.
+api_domain() { echo "${API_DOMAIN:-$(setting API_DOMAIN "$HERE/server.env")}"; }
 
 registry() {
   local account r
@@ -157,10 +165,14 @@ create() {
 }
 
 deploy() {
-  local tag reg bucket r
-  [ -f "$HERE/server.env" ] && [ -f "$HERE/backend.env" ] || die "Run first: bash $HERE/server.sh init"
-  [ -n "$(setting GEMINI_API_KEY "$HERE/backend.env")" ] \
-    || die "Put the API key in GEMINI_API_KEY= of $HERE/backend.env first."
+  local tag reg bucket r settings=send
+  if [ ! -f "$HERE/server.env" ] && [ ! -f "$HERE/backend.env" ] && [ "${CI:-}" = true ]; then
+    settings=keep  # GitHub Actions: the server uses the settings sent last time from the development computer
+  else
+    [ -f "$HERE/server.env" ] && [ -f "$HERE/backend.env" ] || die "Run first: bash $HERE/server.sh init"
+    [ -n "$(setting GEMINI_API_KEY "$HERE/backend.env")" ] \
+      || die "Put the API key in GEMINI_API_KEY= of $HERE/backend.env first."
+  fi
   tag=${1:-$(aws ecr describe-images --repository-name "$REPO" \
     --query "sort_by(imageDetails[?imageTags!=null], &imagePushedAt)[-1].imageTags[0]" --output text)}
   aws ecr describe-images --repository-name "$REPO" --image-ids imageTag="$tag" > /dev/null \
@@ -169,10 +181,12 @@ deploy() {
   bucket=$(stack_output TransferBucket)
   r=$(region)
   # The settings go to Parameter Store, encrypted; only this account and the server's role can read them.
-  aws ssm put-parameter --name agentic-rag-server-env --type SecureString --overwrite \
-    --value "file://$HERE/server.env" > /dev/null
-  aws ssm put-parameter --name agentic-rag-backend-env --type SecureString --overwrite \
-    --value "file://$HERE/backend.env" > /dev/null
+  if [ "$settings" = send ]; then
+    aws ssm put-parameter --name agentic-rag-server-env --type SecureString --overwrite \
+      --value "file://$HERE/server.env" > /dev/null
+    aws ssm put-parameter --name agentic-rag-backend-env --type SecureString --overwrite \
+      --value "file://$HERE/backend.env" > /dev/null
+  fi
   aws s3 cp "$HERE/compose.yaml" "s3://$bucket/config/compose.yaml" --only-show-errors
   aws s3 cp "$HERE/Caddyfile" "s3://$bucket/config/Caddyfile" --only-show-errors
   run_on_server "REGION=$r BUCKET=$bucket IMAGE=$reg/$REPO:$tag
@@ -231,13 +245,9 @@ EOF
 
 health() { curl -fsS --max-time 5 "https://$1/health" > /dev/null 2>&1; }
 
-start() {
-  local id domain
-  id=$(stack_output InstanceId)
-  domain=$(setting API_DOMAIN "$HERE/server.env")
-  aws ec2 start-instances --instance-ids "$id" > /dev/null
-  echo "Starting the server..."
-  aws ec2 wait instance-running --instance-ids "$id"
+wait_for_api() {
+  local domain
+  domain=$(api_domain)
   echo "Waiting for https://$domain/health ..."
   for _ in $(seq 60); do
     if health "$domain"; then
@@ -247,6 +257,19 @@ start() {
     sleep 5
   done
   die "The server runs, but https://$domain/health does not answer yet. Check again with: bash $HERE/server.sh status"
+}
+
+server_state() {
+  aws ec2 describe-instances --instance-ids "$1" --query "Reservations[0].Instances[0].State.Name" --output text
+}
+
+start() {
+  local id
+  id=$(stack_output InstanceId)
+  aws ec2 start-instances --instance-ids "$id" > /dev/null
+  echo "Starting the server..."
+  aws ec2 wait instance-running --instance-ids "$id"
+  wait_for_api
 }
 
 stop() {
@@ -266,12 +289,44 @@ cd /opt/agentic-rag 2> /dev/null && docker compose ps --format "table {{.Service
 status() {
   local id state domain
   id=$(stack_output InstanceId)
-  state=$(aws ec2 describe-instances --instance-ids "$id" --query "Reservations[0].Instances[0].State.Name" --output text)
+  state=$(server_state "$id")
   echo "Server: $state"
   if [ "$state" = running ]; then
-    domain=$(setting API_DOMAIN "$HERE/server.env")
+    domain=$(api_domain)
     if health "$domain"; then echo "API: up at https://$domain"; else echo "API: https://$domain/health does not answer"; fi
   fi
+}
+
+github() {
+  local repo
+  repo=$(git remote get-url origin | sed -E -e 's#\.git$##' -e 's#^.*github\.com[:/]##')
+  [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || die "The git remote origin is not a GitHub repository."
+  aws cloudformation deploy --stack-name "$STACK-github" --template-file "$HERE/github.yaml" \
+    --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset --parameter-overrides "Repository=$repo" \
+    "InstanceId=$(stack_output InstanceId)" "TransferBucket=$(stack_output TransferBucket)"
+  echo "GitHub Actions of $repo (main branch only) may now deploy with this role:"
+  aws cloudformation describe-stacks --stack-name "$STACK-github" \
+    --query "Stacks[0].Outputs[?OutputKey=='RoleArn'].OutputValue" --output text
+}
+
+# Deploy TAG and leave the server as it was found: a stopped server is started for the deploy and stopped
+# again afterwards, also when the deploy fails.
+release() {
+  local tag=$1 id state
+  [[ "$tag" =~ ^[0-9a-f]{7,40}$ ]] || die "Give the image tag, a commit id such as c186d2a."
+  id=$(stack_output InstanceId)
+  state=$(server_state "$id")
+  case "$state" in
+    pending) aws ec2 wait instance-running --instance-ids "$id"; state=running ;;
+    stopping) aws ec2 wait instance-stopped --instance-ids "$id"; state=stopped ;;
+  esac
+  case "$state" in
+    running) ;;
+    stopped) trap stop EXIT; start ;;
+    *) die "The server is $state; deploy when it is running or stopped." ;;
+  esac
+  deploy "$tag"
+  wait_for_api
 }
 
 delete() {
@@ -283,6 +338,10 @@ delete() {
   aws cloudformation delete-stack --stack-name "$STACK"
   echo "Deleting the stack, which takes a few minutes..."
   aws cloudformation wait stack-delete-complete --stack-name "$STACK"
+  if aws cloudformation describe-stacks --stack-name "$STACK-github" > /dev/null 2>&1; then
+    aws cloudformation delete-stack --stack-name "$STACK-github"
+    aws cloudformation wait stack-delete-complete --stack-name "$STACK-github"
+  fi
   aws ssm delete-parameters --names agentic-rag-server-env agentic-rag-backend-env > /dev/null
   echo "Deleted. The images in ECR ($REPO) are kept; delete the repository too if you no longer need them."
 }
@@ -298,6 +357,8 @@ case "${1:-}" in
   stop) stop ;;
   status) status ;;
   check) check ;;
+  github) github ;;
+  release) release "${2:-}" ;;
   delete) delete ;;
-  *) sed -n '2,13p' "$0" >&2; exit 1 ;;
+  *) sed -n '2,14p' "$0" >&2; exit 1 ;;
 esac
