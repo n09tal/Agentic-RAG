@@ -17,6 +17,7 @@ interviews and demos: start it before, stop it after. The web page is on Vercel
 | [`Caddyfile`](Caddyfile) | Caddy passes `https://<API_DOMAIN>` to the backend, without buffering the streamed answers |
 | [`server.env.example`](server.env.example) | Domain and database owner password, copied to `server.env` (git-ignored) |
 | [`backend.env.example`](backend.env.example) | Settings of the backend container, copied to `backend.env` (git-ignored) |
+| [`github.yaml`](github.yaml) | CloudFormation template: the role GitHub Actions deploys with |
 | [`server.sh`](server.sh) | Every step below, from the repository root: `bash deploy/aws/server.sh <command>` |
 
 ## Why one server
@@ -84,13 +85,73 @@ bash deploy/aws/server.sh stop     # the data stays on the disk
 To keep it on, do not stop it. The containers start again by themselves after a restart of the server.
 
 ## Update the backend
-Commit the change, then push and deploy the new image:
+A merge into `main` deploys itself ([Automatic deploys](#automatic-deploys)). By hand, from a commit:
 ```bash
 bash deploy/aws/server.sh push
 bash deploy/aws/server.sh deploy <tag>   # the short commit hash that push prints
 ```
 `deploy` also runs new migrations. Without a tag it deploys the newest image in ECR. Changed settings
-in `backend.env` or `server.env` take effect with the next `deploy` too.
+in `backend.env` or `server.env` take effect only with a `deploy` from this computer: GitHub Actions
+never sees these files.
+
+## Automatic deploys
+Every push to `main` runs [`ci.yml`](../../.github/workflows/ci.yml). When the backend tests and the frontend
+build pass, it calls [`deploy.yml`](../../.github/workflows/deploy.yml), which runs the same `server.sh` as above:
+
+1. `push` builds the image and tags it with the commit, for example `c186d2a`. Tags in ECR cannot be
+   overwritten, so a tag always means the same image.
+2. `release <tag>` deploys it. A stopped server is started for the deploy and stopped again afterwards,
+   also when the deploy fails; a running server stays on.
+3. The run ends when `https://<API_DOMAIN>/health` answers. The table of containers in its log shows the
+   image that runs.
+
+A failing test stops the run before step 1, and nothing changes on the server. Pull requests run the
+tests but never deploy. Vercel builds the web page by itself on every push to `main`.
+
+**No AWS keys are stored in GitHub.** Each run gets a token from GitHub, and AWS exchanges it for
+credentials that last at most an hour (OpenID Connect). [`github.yaml`](github.yaml) trusts only runs on the
+`main` branch of this repository. Its role may push images, start and stop this one server and send it
+the deploy script; it can neither read nor change the settings in Parameter Store.
+
+### Set it up once
+1. Create the role. It prints the role's ARN.
+   ```bash
+   bash deploy/aws/server.sh github
+   ```
+2. In the GitHub repository, under Settings, Secrets and variables, Actions, Variables, add:
+
+   | Variable | Value |
+   |---|---|
+   | `AWS_ROLE_ARN` | the ARN from step 1 |
+   | `AWS_REGION` | `us-east-2` |
+   | `API_DOMAIN` | `api.n09tal.me` |
+
+   None of these is a secret, so they are variables, not secrets.
+
+### Roll back
+Run the Deploy workflow by hand with the tag of an earlier image: in the repository, Actions, Deploy,
+Run workflow, branch `main`, then the tag. It deploys that image without building anything. The earlier
+tags are the image tags in ECR, or the commit ids of `main`.
+
+The migrations so far only add tables, columns, indexes and roles and never drop or rename anything, so an
+older image still works with the newer database. A migration that removes something would have to wait until
+no image in use needs it.
+
+### Check a release
+The tests run against a local database with a fake language model. After a deploy that changes the agent,
+ask these on the live page ([questions](../../evals/questions/demo-v1.json)), about 20 Gemini requests:
+
+| Ask | Expect |
+|---|---|
+| q21 Is battery life a common complaint for the Sony WH-1000XM5? Give the numbers. | a rate with its denominator |
+| then: What about the Sennheiser Momentum 4? | the same question for the other product |
+| q31 Which of the two, the Sony WH-1000XM5 or the Sennheiser Momentum 4, has fewer battery complaints? | both rates and a conclusion |
+| q33 Is the Sony comfortable? | buttons to choose a model; a second click on one says it was already handled |
+| q43 Does the heart rate sensor of the Sennheiser Momentum 4 work well? | the reviews do not answer this |
+
+Open one cited review to see the quote in the original text. These are asked by hand rather than after
+every deploy, because each one spends the demo's model quota and the answers are not word for word the
+same each time.
 
 ## Change the domain
 1. Add the A record of the new host name, as in step 4.
