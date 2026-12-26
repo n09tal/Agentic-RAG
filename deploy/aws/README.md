@@ -108,6 +108,9 @@ build pass, it calls [`deploy.yml`](../../.github/workflows/deploy.yml), which r
 A failing test stops the run before step 1, and nothing changes on the server. Pull requests run the
 tests but never deploy. Vercel builds the web page by itself on every push to `main`.
 
+For `08c8e01` the whole run took about three and a half minutes: a minute of tests, half a minute to build and
+push the image, a minute and a half to start the server, deploy, check and stop it again.
+
 **No AWS keys are stored in GitHub.** Each run gets a token from GitHub, and AWS exchanges it for
 credentials that last at most an hour (OpenID Connect). The role `agentic-rag-github-deploy` trusts only
 runs on the `main` branch of this repository ([`github-trust.json`](github-trust.json)). GitHub names the
@@ -142,6 +145,10 @@ tags are the image tags in ECR, or the commit ids of `main`.
 The migrations so far only add tables, columns, indexes and roles and never drop or rename anything, so an
 older image still works with the newer database. A migration that removes something would have to wait until
 no image in use needs it.
+
+Tried on 2026-12-26 with the server stopped: a deploy of the previous image `f3b3def`, then back to `08c8e01`.
+Both runs skipped the build, started the server, deployed, passed the health check and stopped the server
+again, in about a minute and a half each.
 
 ### Check a release
 The tests run against a local database with a fake language model. After a deploy that changes the agent,
