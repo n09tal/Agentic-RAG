@@ -110,9 +110,12 @@ tests but never deploy. Vercel builds the web page by itself on every push to `m
 
 **No AWS keys are stored in GitHub.** Each run gets a token from GitHub, and AWS exchanges it for
 credentials that last at most an hour (OpenID Connect). The role `agentic-rag-github-deploy` trusts only
-runs on the `main` branch of this repository ([`github-trust.json`](github-trust.json)). It may push images,
-start and stop this one server and send it the deploy script ([`github-policy.json`](github-policy.json)); it
-can neither read nor change the settings in Parameter Store.
+runs on the `main` branch of this repository ([`github-trust.json`](github-trust.json)). GitHub names the
+repository in its tokens with the ids of the owner and the repository (`repo:owner@id/name@id:ref:...`), which
+`server.sh github` reads from GitHub; a new repository that takes over the name later is not trusted.
+
+The role may push images, start and stop this one server and send it the deploy script
+([`github-policy.json`](github-policy.json)); it can neither read nor change the settings in Parameter Store.
 
 ### Set it up once
 1. Create the role. It prints the role's ARN; running it again updates the role.
