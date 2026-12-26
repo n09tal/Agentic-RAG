@@ -82,7 +82,7 @@ session() {
 # Run a bash script on the server as root, print its output, fail if it fails. The script runs in the
 # background on the server, so a lost session cannot stop it or run it twice; short sessions check on it.
 run_on_server() {
-  local id script run started=no tries=0 report
+  local id script run started=no report deadline
   id=$(stack_output InstanceId)
   wait_for_agent "$id"
   echo "On the server: $2" >&2
@@ -97,16 +97,21 @@ if [ ! -e $run.sh ]; then
 fi" > /dev/null; then started=yes; break; fi
   done
   [ "$started" = yes ] || die "Could not reach the server through Session Manager."
-  while [ "$tries" -lt 240 ]; do  # up to 20 minutes
+  # The files of the run are deleted only after a report has arrived: a session whose output is lost must not
+  # take the result with it.
+  deadline=$((SECONDS + 1200))  # 20 minutes
+  while [ "$SECONDS" -lt "$deadline" ]; do
     sleep 5
-    tries=$((tries + 1))
     report=$(session "$id" "cd /root/agentic-rag-runs
-if [ -e $run.exit ]; then cat $run.log; echo __EXIT__=\$(cat $run.exit); rm -f $run.*; else echo __RUNNING__; fi") || continue
+if [ -e $run.exit ]; then cat $run.log; echo __EXIT__=\$(cat $run.exit)
+elif [ -e $run.sh ]; then echo __RUNNING__; else echo __GONE__; fi") || continue
     if grep -q '^__EXIT__=' <<< "$report"; then
+      session "$id" "rm -f /root/agentic-rag-runs/$run.*" > /dev/null || true
       grep -v '^__EXIT__=' <<< "$report" || true
       grep -q '^__EXIT__=0$' <<< "$report" || die "The step on the server failed."
       return 0
     fi
+    ! grep -q '^__GONE__$' <<< "$report" || die "The step on the server lost its files; check the server."
   done
   die "The step on the server did not finish within 20 minutes."
 }
@@ -301,9 +306,14 @@ status() {
 # Created with IAM calls rather than CloudFormation: CloudFormation may not create IAM resources with the
 # credentials of `aws login`. Running it again updates the role.
 github() {
-  local repo account r id bucket provider
+  local repo subject account r id bucket provider
   repo=$(git remote get-url origin | sed -E -e 's#\.git$##' -e 's#^.*github\.com[:/]##')
   [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || die "The git remote origin is not a GitHub repository."
+  # GitHub names the repository in its tokens as owner@owner-id/name@repository-id. The ids stay the same when
+  # a name changes, so a new repository that takes over an old name is not trusted.
+  subject=$(curl -fsS "https://api.github.com/repos/$repo" | tr -d ' \n' \
+    | sed -E 's#^\{"id":([0-9]+),.*"full_name":"([^"/]+)/([^"]+)",.*"owner":\{"login":"[^"]+","id":([0-9]+),.*$#\2@\4/\3@\1#')
+  [[ "$subject" =~ ^[A-Za-z0-9_.-]+@[0-9]+/[A-Za-z0-9_.-]+@[0-9]+$ ]] || die "Could not read the ids of $repo from GitHub."
   account=$(aws sts get-caller-identity --query Account --output text)
   r=$(region)
   id=$(stack_output InstanceId)
@@ -316,7 +326,7 @@ github() {
   POLICY_DIR=$(mktemp -d)
   trap 'rm -rf "${POLICY_DIR:?}"' EXIT
   for name in trust policy; do
-    sed -e "s/<account>/$account/g" -e "s/<region>/$r/g" -e "s#<repository>#$repo#g" \
+    sed -e "s/<account>/$account/g" -e "s/<region>/$r/g" -e "s#<repository>#$subject#g" \
       -e "s/<instance-id>/$id/g" -e "s/<bucket>/$bucket/g" "$HERE/github-$name.json" > "$POLICY_DIR/$name.json"
   done
   if aws iam get-role --role-name "$GITHUB_ROLE" > /dev/null 2>&1; then
