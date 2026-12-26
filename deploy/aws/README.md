@@ -17,7 +17,7 @@ interviews and demos: start it before, stop it after. The web page is on Vercel
 | [`Caddyfile`](Caddyfile) | Caddy passes `https://<API_DOMAIN>` to the backend, without buffering the streamed answers |
 | [`server.env.example`](server.env.example) | Domain and database owner password, copied to `server.env` (git-ignored) |
 | [`backend.env.example`](backend.env.example) | Settings of the backend container, copied to `backend.env` (git-ignored) |
-| [`github.yaml`](github.yaml) | CloudFormation template: the role GitHub Actions deploys with |
+| [`github-trust.json`](github-trust.json), [`github-policy.json`](github-policy.json) | Who may use the role GitHub Actions deploys with, and what it may do |
 | [`server.sh`](server.sh) | Every step below, from the repository root: `bash deploy/aws/server.sh <command>` |
 
 ## Why one server
@@ -109,15 +109,18 @@ A failing test stops the run before step 1, and nothing changes on the server. P
 tests but never deploy. Vercel builds the web page by itself on every push to `main`.
 
 **No AWS keys are stored in GitHub.** Each run gets a token from GitHub, and AWS exchanges it for
-credentials that last at most an hour (OpenID Connect). [`github.yaml`](github.yaml) trusts only runs on the
-`main` branch of this repository. Its role may push images, start and stop this one server and send it
-the deploy script; it can neither read nor change the settings in Parameter Store.
+credentials that last at most an hour (OpenID Connect). The role `agentic-rag-github-deploy` trusts only
+runs on the `main` branch of this repository ([`github-trust.json`](github-trust.json)). It may push images,
+start and stop this one server and send it the deploy script ([`github-policy.json`](github-policy.json)); it
+can neither read nor change the settings in Parameter Store.
 
 ### Set it up once
-1. Create the role. It prints the role's ARN.
+1. Create the role. It prints the role's ARN; running it again updates the role.
    ```bash
    bash deploy/aws/server.sh github
    ```
+   It uses IAM calls rather than CloudFormation, because CloudFormation may not create IAM resources with
+   the credentials of `aws login`.
 2. In the GitHub repository, under Settings, Secrets and variables, Actions, Variables, add:
 
    | Variable | Value |
@@ -169,7 +172,8 @@ that the app does not use directly. Debian had no fixed version when it was push
 ```bash
 bash deploy/aws/server.sh delete
 ```
-This deletes the server, its database, the fixed address, the bucket and the settings in Parameter Store.
+This deletes the server, its database, the fixed address, the bucket, the settings in Parameter Store and
+the role of GitHub Actions.
 The images in ECR are kept.
 
 ## Notes
