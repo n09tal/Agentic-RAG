@@ -66,11 +66,16 @@ wait_for_agent() {
 # Run a short bash script on the server as root through one Session Manager session (this account may not use
 # Run Command) and print its output. A session now and then never reaches the server; then this gives up after
 # a minute, ends the session and returns 1, so the caller can try again.
+# The input stays open longer than a session may last: on Linux (GitHub Actions) the plugin ends the session as
+# soon as its input ends, before any output arrives, and still exits with 0. So only a session that reached its
+# end ("Exiting session") counts.
 session() {
   local id=$1 encoded output session_id
   encoded=$(printf '%s\n' "$2" | base64 -w0)
-  if output=$(timeout 60 aws ssm start-session --target "$id" --document-name AWS-StartNonInteractiveCommand \
-    --parameters "{\"command\":[\"sudo bash -c 'echo $encoded | base64 -d | bash'\"]}" < /dev/null 2>&1 | tr -d '\r'); then
+  output=$(timeout 60 aws ssm start-session --target "$id" --document-name AWS-StartNonInteractiveCommand \
+    --parameters "{\"command\":[\"sudo bash -c 'echo $encoded | base64 -d | bash'\"]}" < <(sleep 70) 2>&1 \
+    | tr -d '\r') || true
+  if grep -q '^Exiting session with sessionId' <<< "$output"; then
     sed -e '/^Starting session with SessionId/d' -e '/^Exiting session with sessionId/d' -e '/^[[:space:]]*$/d' <<< "$output"
     return 0
   fi
