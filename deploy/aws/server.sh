@@ -9,7 +9,7 @@
 #   copy-data     copy the reviews from the local database to the empty one on the server
 #   start | stop | status
 #   check         show Docker, the swap and the containers on the server
-#   github        let GitHub Actions deploy (deploy/aws/github.yaml) and print the role it uses
+#   github        let GitHub Actions deploy (github-trust.json, github-policy.json) and print the role
 #   release TAG   what GitHub Actions runs: deploy TAG, starting the server for it if it is stopped
 #   delete        delete the server, its database and the other resources of the stack
 set -euo pipefail
@@ -22,6 +22,7 @@ fi
 
 STACK=agentic-rag
 REPO=agentic-rag-backend
+GITHUB_ROLE=agentic-rag-github-deploy  # the role GitHub Actions deploys with (server.sh github)
 HERE=deploy/aws
 LOCAL_DB=agentic-rag-db  # the database container on the development computer
 
@@ -297,16 +298,39 @@ status() {
   fi
 }
 
+# Created with IAM calls rather than CloudFormation: CloudFormation may not create IAM resources with the
+# credentials of `aws login`. Running it again updates the role.
 github() {
-  local repo
+  local repo account r id bucket provider
   repo=$(git remote get-url origin | sed -E -e 's#\.git$##' -e 's#^.*github\.com[:/]##')
   [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || die "The git remote origin is not a GitHub repository."
-  aws cloudformation deploy --stack-name "$STACK-github" --template-file "$HERE/github.yaml" \
-    --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset --parameter-overrides "Repository=$repo" \
-    "InstanceId=$(stack_output InstanceId)" "TransferBucket=$(stack_output TransferBucket)"
+  account=$(aws sts get-caller-identity --query Account --output text)
+  r=$(region)
+  id=$(stack_output InstanceId)
+  bucket=$(stack_output TransferBucket)
+  provider="arn:aws:iam::$account:oidc-provider/token.actions.githubusercontent.com"
+  if ! aws iam get-open-id-connect-provider --open-id-connect-provider-arn "$provider" > /dev/null 2>&1; then
+    aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com \
+      --client-id-list sts.amazonaws.com > /dev/null
+  fi
+  POLICY_DIR=$(mktemp -d)
+  trap 'rm -rf "${POLICY_DIR:?}"' EXIT
+  for name in trust policy; do
+    sed -e "s/<account>/$account/g" -e "s/<region>/$r/g" -e "s#<repository>#$repo#g" \
+      -e "s/<instance-id>/$id/g" -e "s/<bucket>/$bucket/g" "$HERE/github-$name.json" > "$POLICY_DIR/$name.json"
+  done
+  if aws iam get-role --role-name "$GITHUB_ROLE" > /dev/null 2>&1; then
+    aws iam update-assume-role-policy --role-name "$GITHUB_ROLE" \
+      --policy-document "file://$(native_path "$POLICY_DIR/trust.json")"
+  else
+    aws iam create-role --role-name "$GITHUB_ROLE" --max-session-duration 3600 \
+      --description "GitHub Actions of $repo deploy the demo" \
+      --assume-role-policy-document "file://$(native_path "$POLICY_DIR/trust.json")" > /dev/null
+  fi
+  aws iam put-role-policy --role-name "$GITHUB_ROLE" --policy-name deploy \
+    --policy-document "file://$(native_path "$POLICY_DIR/policy.json")"
   echo "GitHub Actions of $repo (main branch only) may now deploy with this role:"
-  aws cloudformation describe-stacks --stack-name "$STACK-github" \
-    --query "Stacks[0].Outputs[?OutputKey=='RoleArn'].OutputValue" --output text
+  aws iam get-role --role-name "$GITHUB_ROLE" --query Role.Arn --output text
 }
 
 # Deploy TAG and leave the server as it was found: a stopped server is started for the deploy and stopped
@@ -338,9 +362,9 @@ delete() {
   aws cloudformation delete-stack --stack-name "$STACK"
   echo "Deleting the stack, which takes a few minutes..."
   aws cloudformation wait stack-delete-complete --stack-name "$STACK"
-  if aws cloudformation describe-stacks --stack-name "$STACK-github" > /dev/null 2>&1; then
-    aws cloudformation delete-stack --stack-name "$STACK-github"
-    aws cloudformation wait stack-delete-complete --stack-name "$STACK-github"
+  if aws iam get-role --role-name "$GITHUB_ROLE" > /dev/null 2>&1; then
+    aws iam delete-role-policy --role-name "$GITHUB_ROLE" --policy-name deploy
+    aws iam delete-role --role-name "$GITHUB_ROLE"
   fi
   aws ssm delete-parameters --names agentic-rag-server-env agentic-rag-backend-env > /dev/null
   echo "Deleted. The images in ECR ($REPO) are kept; delete the repository too if you no longer need them."
