@@ -119,11 +119,8 @@ and the page shows the message; the agent does not start.
 ## Try it
 ```bash
 uv run python -m backend.agent "Do reviewers mention a tight fit?" --product B0B95V4ZBW
-uv run python -m evals.agent_examples
 ```
-The second command asks one question that needs only a search and one that needs counts and examples,
-checks the tools Gemini chose and the answers, and saves ids and counts to `evals/results/agent_demo-v1.json`.
-A question usually uses 2 Gemini requests, one more per correction, and one embedding request per search.
+It prints the steps, the answer and the result of the checks. A question usually uses 2 Gemini requests, one more per correction, and one embedding request per search.
 
 Over HTTP, with the API running (`uv run uvicorn backend.api.main:app`):
 ```bash
