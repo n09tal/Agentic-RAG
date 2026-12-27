@@ -37,6 +37,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# written by next dev for coding assistants
+AGENTS.md
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
