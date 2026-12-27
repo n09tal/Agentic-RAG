@@ -4,7 +4,6 @@ import pytest
 from pydantic import BaseModel, ValidationError
 from backend.config import Settings
 from backend.llm import MissingApiKeyError, embed_texts, format_document, format_query, generate_json, generate_text
-from backend.smoke_test import cosine_similarity, extract_quote, pick_review
 
 
 def make_settings(api_key: str | None) -> Settings:
@@ -60,28 +59,6 @@ def test_query_and_document_formats():
     assert format_query("Is it loud?") == "task: question answering | query: Is it loud?"
     assert format_document("Great sound.", "Love it") == "title: Love it | text: Great sound."
     assert format_document("Great sound.") == "title: none | text: Great sound."
-
-
-def test_cosine_similarity():
-    assert cosine_similarity([1.0, 0.0], [2.0, 0.0]) == pytest.approx(1.0)
-    assert cosine_similarity([1.0, 0.0], [0.0, 3.0]) == pytest.approx(0.0)
-
-
-def test_extract_quote_reads_the_quote_line():
-    reply = 'Battery life is praised.\nQUOTE: "the battery lasts forever"'
-
-    assert extract_quote(reply) == "the battery lasts forever"
-    assert extract_quote("No quote here.") == ""
-
-
-def test_pick_review_finds_a_medium_length_battery_review():
-    records = [
-        {"review_id": "r_1", "text": "Battery is great."},
-        {"review_id": "r_2", "text": "Comfortable. " * 30},
-        {"review_id": "r_3", "text": "The battery easily lasts a week of commuting. " * 6},
-    ]
-
-    assert pick_review(records)["review_id"] == "r_3"
 
 class Verdict(BaseModel):
     ok: bool

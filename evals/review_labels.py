@@ -10,13 +10,14 @@ Only review ids, labels and your verdicts are saved, never review text.
 
 import json
 import sys
+from pathlib import Path
 
 import psycopg
 
 from backend.config import get_settings
-from evals.exact_search import RESULTS_DIR
 from ingest.label_aspects import PROMPT_VERSION, plain_text
 
+RESULTS_DIR = Path(__file__).parent / "results"
 SAMPLE_SIZE = 30
 SPLIT_CASES = 5  # reviews that praise one aspect and criticize another
 NO_ASPECT_CASES = 5  # reviews where Gemini found none of the three aspects
