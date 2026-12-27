@@ -4,7 +4,6 @@ import pytest
 from backend.config import Settings
 from backend.tools.amazon.search_reviews import search_reviews
 from db.migrate import migrate
-from evals.exact_search import result_entry
 from ingest.db_writer import insert_chunks, insert_review, upsert_product
 
 SETTINGS = Settings(_env_file=None, database_url="postgresql://unused", snapshot_id="demo-test",
@@ -79,9 +78,3 @@ def test_unknown_product_finds_nothing(db):
 def test_limit_is_bounded(db, limit):
     with pytest.raises(ValueError, match="between 1 and 20"):
         found(db, limit=limit)
-
-
-def test_saved_results_contain_no_review_text(db):
-    entry = result_entry("Q?", "P1", search_reviews(db, SETTINGS, QUESTION, "P1", limit=1))
-
-    assert entry["hits"] == [{"chunk_id": "r_near:1", "similarity": 0.995}]

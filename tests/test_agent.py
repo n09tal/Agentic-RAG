@@ -1,7 +1,6 @@
 """The agent with a scripted Gemini: each test sets what the model asks for and checks what the agent does."""
 
 import asyncio
-import json
 
 import pytest
 from google.genai import errors, types
@@ -15,7 +14,6 @@ from backend.config import Settings
 from backend.llm import MissingApiKeyError
 from backend.mcp.executor import LocalExecutor
 from backend.tools.amazon.toolbox import ToolError, ToolUnavailableError
-from evals.agent_examples import run_entry
 from tests.conftest import REVIEW_BODY, VECTOR, FakeTools, asks_for, says
 
 SETTINGS = Settings(_env_file=None, database_url="postgresql://unused", snapshot_id="demo-test",
@@ -225,16 +223,3 @@ def test_a_missing_key_is_reported_as_a_setup_mistake(gemini):
 
     with pytest.raises(MissingApiKeyError):
         run(FakeTools())
-
-
-def test_a_saved_run_shows_the_tool_choice_but_no_review_text(gemini):
-    gemini.script = [asks_for(SEARCH), says(f'"{REVIEW_BODY}" [r_1]')]
-    state = run(FakeTools(search_reviews=FOUND))
-
-    entry = run_entry(SETTINGS, ["P1"], {("search_reviews", "P1")}, state)
-    missing_stats = run_entry(SETTINGS, ["P1"], {("search_reviews", "P1"), ("get_aspect_stats", "P1")}, state)
-
-    assert entry["chose_the_needed_tools"] is True
-    assert missing_stats["chose_the_needed_tools"] is False
-    assert entry["tool_calls"][0]["result"] == {"review_ids": ["r_1"]}
-    assert REVIEW_BODY not in json.dumps(entry)

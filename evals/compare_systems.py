@@ -31,11 +31,11 @@ from backend.llm import MissingApiKeyError, generate_text
 from backend.plain_rag import CITATION, NOT_ENOUGH, NOT_ENOUGH_MESSAGE, TOP_K, answer_question
 from backend.tools.amazon.search_reviews import embed_question, search_reviews
 from backend.tools.amazon.toolbox import ToolUnavailableError
-from evals.exact_search import RESULTS_DIR
 from evals.question_set import PLAIN_RAG_KINDS, PRODUCTS, Question, load_gold, load_questions
 from evals.scoring import chose_tools, claims, handled, score_numbers, valid_citations
 from ingest.chunk_reviews import PARAGRAPH_BREAK
 
+RESULTS_DIR = Path(__file__).parent / "results"
 SYSTEMS = ("plain_rag", "agent")
 VERDICTS = {"citation": {"supported", "not_supported", "not_enough"}, "conclusion": {"yes", "no"}}
 SHEET_FIELDS = ["id", "system", "item", "review_id", "kind", "question", "expected", "claim", "excerpt",

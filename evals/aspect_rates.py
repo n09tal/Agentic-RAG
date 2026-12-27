@@ -8,13 +8,15 @@ Usage:
 import argparse
 import json
 import sys
+from pathlib import Path
 
 import psycopg
 
 from backend.config import get_settings
 from backend.tools.amazon.aspect_stats import ASPECTS, AspectStats, aspect_stats
-from evals.exact_search import RESULTS_DIR
 from ingest.demo_products import DEMO_PRODUCTS
+
+RESULTS_DIR = Path(__file__).parent / "results"
 
 
 def percent(value: float | None) -> str:

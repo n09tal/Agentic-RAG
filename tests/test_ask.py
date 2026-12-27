@@ -1,5 +1,3 @@
-import json
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -10,7 +8,6 @@ from backend.llm import MissingApiKeyError
 from backend.plain_rag import NOT_ENOUGH_MESSAGE, Answer, RunInfo, answer_question, build_prompt
 from backend.tools.amazon.search_reviews import ReviewHit
 from db.migrate import migrate
-from evals.plain_rag_examples import run_entry
 
 SETTINGS = Settings(_env_file=None, database_url="postgresql://unused")
 client = TestClient(app)
@@ -127,14 +124,3 @@ def test_frontend_may_post_questions():
 
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
-
-
-def test_saved_run_keeps_ids_and_settings_but_no_review_text():
-    answer = Answer(answer="It is too tight [r_aa].", cited_review_ids=["r_aa"], sources=[HITS[0]], run=RUN)
-
-    entry = run_entry("answered", "Is it tight?", "P1", answer)
-
-    assert entry["status"] == "answered"
-    assert entry["retrieved"] == [{"chunk_id": "r_aa:1", "similarity": 0.8}]
-    assert entry["run"]["top_k"] == 5
-    assert "too tight" not in json.dumps(entry).lower()
